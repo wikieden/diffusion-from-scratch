@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 8 章 · DPM-Solver：把采样当成解方程，10 次网络调用就够 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html" class="cur"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="8-dpm-solver10">第 8 章 · DPM-Solver：把采样当成解方程，10 次网络调用就够</h1><div class="run"><a class="btn" href="../animations/08-dpm-solver.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch08_dpm_solver.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch08_dpm_solver.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch08_dpm_solver.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：DDIM 是用欧拉法解一个 ODE（第 7 章第四步）。欧拉法是最笨的解法；换成更聪明的解法，能不能 10–20 次网络调用就采得好？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/07-ddim.html">第 7 章 DDIM</a> · 下一章：<a href="../lessons/09-score-langevin.html">第 9 章 score 与 Langevin</a><br />
+对应原文：DPM-Solver <code>materials/text/papers/dpm-solver-2206.00927.txt</code> 摘要 L40、§1 L86–L95、§3.1 λ 与式 (3.3)(3.4) L225–L259、§3.2 DPM-Solver-1 式 (3.7) L319–L325、Algorithm 1 L331–L343、§3.3 步长 L398–L406、§4.1 "DDIM as DPM-Solver-1" L430<br />
+本章缩写：DPM = Diffusion Probabilistic Model（扩散 / 概率 / 模型）；λ（lambda，读"兰姆达"）= ½ log SNR = log(α/σ)，新的时间轴；h = 一步在 λ 上跨多远；α_t = √ᾱ_t（信号系数），σ_t = √(1−ᾱ_t)（噪声系数），本章照 DPM-Solver 原文这样写；DPM-Solver++(2M) = 2nd-order Multistep（二阶 / 多步：复用上一步的结果补出二阶）；NFE = Number of Function Evaluations（网络调用次数）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="12-log-snr2026-11-24">第一步：换一个时间轴：λ = ½ log SNR（2026-11-24）</h3>
+<p><strong>类比：爬山时看海拔，不看走了几分钟。</strong> 用 t 当时间，前后两段的"难度变化"很不均匀（第 6 章：线性表后段几乎全是噪声）。换成直接看"信号比噪声大多少"，难度就均匀得多。</p>
+<p><strong>公式</strong>（L225）：</p>
+<div class="arithmatex">\[\lambda_t = \log\frac{\alpha_t}{\sigma_t} = \tfrac12\log\text{SNR}(t),\qquad \alpha_t = \sqrt{\bar\alpha_t},\ \sigma_t = \sqrt{1-\bar\alpha_t}\]</div>
+<p>λ 随 t 单调下降，所以每个 λ 对应唯一一个 t，可以互相换算（L238）。</p>
+<p><strong>例子</strong>（DDPM 线性表）：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>ᾱ_t</th>
+<th>λ_t</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.999900</td>
+<td>4.605</td>
+</tr>
+<tr>
+<td>250</td>
+<td>0.524085</td>
+<td>0.048</td>
+</tr>
+<tr>
+<td>500</td>
+<td>0.078587</td>
+<td>−1.231</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>0.000040</td>
+<td>−5.059</td>
+</tr>
+</tbody>
+</table>
+<p>t 从 1 到 250 时 λ 降了 4.6，从 500 到 1000 又降了 3.8：同样走 1 个单位的 λ，在 t 轴上的长短很不一样。</p>
+<p><img alt="t 轴和 λ 轴的对应：λ 在两头变化快" src="../figures/08-dpm-solver-lambda.png" />
+<em>图 8-1 · 横轴 t、纵轴 λ；把纵轴均匀切成 10 份（橙点），对应到 t 上：t 小的那头很密，中间和后段疏</em></p>
+<p><strong>一句话</strong>：λ = ½ log SNR 是"信号比噪声大多少"的对数，拿它当时间轴，采样的每一步难度更均匀。</p>
+<h3 id="2026-11-24">第二步：精确算掉"线性部分"，只近似剩下的（2026-11-24）</h3>
+<p><strong>类比：账单里固定费用算准，只估浮动费用。</strong> 采样的 ODE 里有两块：一块是"x 自己按比例缩放"（线性部分，有精确公式），一块是"网络猜的噪声 ε_θ 推一把"（要靠近似）。欧拉法把两块一起粗糙地估，DPM-Solver 把第一块精确算掉（L86–L90："semi-linear structure"），只近似第二块。</p>
+<p><strong>公式</strong>（式 3.4，L248；从 s 走到 t）：</p>
+<div class="arithmatex">\[x_t = \frac{\alpha_t}{\alpha_s}x_s - \alpha_t\int_{\lambda_s}^{\lambda_t} e^{-\lambda}\,\hat\varepsilon_\theta(\hat x_\lambda, \lambda)\,d\lambda\]</div>
+<p><strong>一阶</strong>（假设这一段里 ε_θ 不变，式 3.7，L323）：</p>
+<div class="arithmatex">\[x_t = \frac{\alpha_t}{\alpha_s}x_s - \sigma_t\,(e^{h}-1)\,\varepsilon_\theta(x_s, s),\qquad h = \lambda_t - \lambda_s\]</div>
+<p>这正好就是第 7 章 η = 0 的 DDIM（§4.1 标题就叫"DDIM as DPM-Solver-1"，L430）。所以 DDIM 好用不是偶然：它已经把线性部分算准了。</p>
+<p><strong>例子</strong>（代码：数据是一维高斯 N(1.5, 0.5²)，这时最好的去噪网络和 ODE 的终点都有精确公式；从 13 个起点各走一遍，看离精确终点最远差多少）：</p>
+<table>
+<thead>
+<tr>
+<th>NFE</th>
+<th>欧拉法（在 ᾱ 上直接走）</th>
+<th>DDIM（= DPM-Solver-1）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>0.554</td>
+<td>0.323</td>
+</tr>
+<tr>
+<td>20</td>
+<td>0.227</td>
+<td>0.171</td>
+</tr>
+<tr>
+<td>50</td>
+<td>0.081</td>
+<td>0.071</td>
+</tr>
+</tbody>
+</table>
+<p>同样的网络调用次数，算准线性部分的 DDIM 误差更小。</p>
+<p><strong>一句话</strong>：采样 ODE = 精确的线性缩放 + 要近似的噪声积分；DDIM 就是只近似一阶的 DPM-Solver-1。</p>
+<h3 id="2026-11-24_1">第三步：二阶：先探半步，再走整步（2026-11-24）</h3>
+<p><strong>类比：开车过弯，先看一眼弯道中间的方向，再打方向盘。</strong> 一阶假设整段里 ε_θ 不变；实际上它在变。先走半步到 λ 的中点，在那里再问一次网络，用中点的 ε 走整步，就能把"ε 怎么变"考虑进去。</p>
+<p><strong>DPM-Solver-2</strong>（Algorithm 1，L331–L343）：</p>
+<ol>
+<li>中点 <span class="arithmatex">\(\lambda_{\text{mid}} = (\lambda_s + \lambda_t)/2\)</span>；</li>
+<li><span class="arithmatex">\(u = \frac{\alpha_{\text{mid}}}{\alpha_s}x_s - \sigma_{\text{mid}}(e^{h/2}-1)\,\varepsilon_\theta(x_s, s)\)</span>：一阶走到中点；</li>
+<li><span class="arithmatex">\(x_t = \frac{\alpha_t}{\alpha_s}x_s - \sigma_t(e^h - 1)\,\varepsilon_\theta(u, \text{mid})\)</span>：用中点的 ε 从起点走整步。</li>
+</ol>
+<p>每一步调 2 次网络。</p>
+<p><strong>DPM-Solver++(2M)</strong>：同一个团队后来的改进（Lu et al. 2022b，本地没有这篇的文本）。两处改动：</p>
+<ul>
+<li><strong>猜原图代替猜噪声</strong>：公式里用 <span class="arithmatex">\(\hat x_0\)</span> 而不是 ε_θ；</li>
+<li><strong>多步法</strong>：不在中点多问一次，而是复用<strong>上一步</strong>已经算过的 <span class="arithmatex">\(\hat x_0\)</span>，用两步的差估计变化率。每步只调 1 次网络。</li>
+</ul>
+<p><strong>例子</strong>（同一个高斯玩具，λ 均匀分步）：</p>
+<table>
+<thead>
+<tr>
+<th>NFE</th>
+<th>DDIM</th>
+<th>DPM-Solver-2</th>
+<th>DPM-Solver++(2M)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>0.323</td>
+<td>0.414</td>
+<td><strong>0.050</strong></td>
+</tr>
+<tr>
+<td>20</td>
+<td>0.171</td>
+<td>0.102</td>
+<td><strong>0.020</strong></td>
+</tr>
+<tr>
+<td>50</td>
+<td>0.071</td>
+<td>0.015</td>
+<td><strong>0.003</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="误差随 NFE 下降：二阶比一阶降得快" src="../figures/08-dpm-solver-error.png" />
+<em>图 8-2 · 纵轴是误差（对数刻度）。DPM-Solver++(2M) 在 10 次调用时的误差就比 DDIM 50 次还小</em></p>
+<ul>
+<li>二阶的误差随 NFE 下降得快得多；</li>
+<li>但 DPM-Solver-2 在 10 次（= 5 步，每步跨 λ 约 2）时反而比 DDIM 差：步子太大时，用 ε 写的公式里 <span class="arithmatex">\(e^h\)</span> 会把误差放大。DPM-Solver++ 换成猜 <span class="arithmatex">\(\hat x_0\)</span>，这个问题小得多，所以它成了现在最常用的采样器之一。</li>
+</ul>
+<p><strong>一句话</strong>：二阶 = 考虑 ε 在一步里的变化；DPM-Solver-2 在中点多问一次网络，DPM-Solver++(2M) 复用上一步、改猜原图，10 次调用就很准。</p>
+<h3 id="2026-11-24_2">第四步：步子怎么分也有讲究（2026-11-24）</h3>
+<p><strong>类比：同样 20 个加油站，按路程均分还是按油耗均分。</strong> 走 20 步，步子落在哪些 t 上？以前的方法在 t 上均匀切；DPM-Solver 建议在 λ 上均匀切（§3.3，L398–L403），另外还给了一种自适应步长（附录 C）。</p>
+<p><strong>例子</strong>（DDIM 走 20 步）：</p>
+<table>
+<thead>
+<tr>
+<th>在哪个轴上均匀</th>
+<th>最大误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t</td>
+<td>0.199</td>
+</tr>
+<tr>
+<td>λ</td>
+<td>0.171</td>
+</tr>
+</tbody>
+</table>
+<p>这个玩具上差得不多；真实图片上，λ 均匀让两头（尤其是快结束、噪声很小的那一段）分到更多步，细节更好。第 11 章的 EDM 用另一套步长（ρ = 7），思路一样：在难的地方多放步子。</p>
+<p><strong>场景代码</strong>：diffusers 里用 DPM-Solver++(2M)，同样只换 scheduler（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">from diffusers import DPMSolverMultistepScheduler
+pipe.scheduler = DPMSolverMultistepScheduler.from_config(
+    pipe.scheduler.config,
+    algorithm_type=&quot;dpmsolver++&quot;,   # 猜 x̂₀ 的写法
+    solver_order=2,                 # 二阶多步 = &quot;2M&quot;
+)
+image = pipe(prompt, num_inference_steps=20).images[0]   # 20 次网络调用
+</code></pre>
+<p><strong>一句话</strong>：步子在 λ 上均匀切比在 t 上均匀切好；工程上用 DPM-Solver++(2M) 走 15–25 步是很常见的默认设置。</p>
+<h3 id="_2">动画演示：同样的网络调用次数，三种解法走到哪</h3>
+<p><img alt="DPM-Solver：一阶与二阶" src="../animations/08-dpm-solver.gif" /></p>
+<p>可交互版：<a href="../animations/08-dpm-solver.html">animations/08-dpm-solver.html</a>（滑块调 NFE；下拉选解法；勾选"t 均匀"对比步长）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>横轴是 λ，灰色曲线是从同一个起点出发的精确轨迹（这个玩具里能精确算）；</li>
+<li>选 DDIM：每一步是一条折线，折线和精确曲线之间的缝就是误差（第二步）；</li>
+<li>选 DPM-Solver-2：每一步先探到中点（小圆点）再走整步；NFE = 10 时第一步偏得厉害（第三步）；</li>
+<li>选 DPM-Solver++(2M)：折线几乎贴着曲线；右上角是终点误差（第三步的表）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 λ）：ᾱ = 0.5 时 λ 是多少？ᾱ = 0.9 时呢？哪个离"纯噪声"更远？</p>
+<p><strong>题 2</strong>（第二步 一阶）：λ 从 −5.059 走到 4.605，DDIM 在 λ 上均匀走 10 步。每步的 h 是多少？<span class="arithmatex">\(e^h - 1\)</span> 约是多少？这个数乘在网络猜的 ε 上，网络猜错 0.1 会让这一步差多少（只看这一项，σ_t 按 1 估）？</p>
+<p><strong>题 3</strong>（第三步 二阶）：DPM-Solver-2 每步调 2 次网络，DPM-Solver++(2M) 每步调 1 次。如果预算是 NFE = 20，两者各走几步？为什么"多步法"在预算很紧时更占便宜？</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>换个时间叫 λ，半个对数信噪比；<br />
+线性部分精确算，只把噪声那块近似；一阶就是 DDIM；<br />
+二阶先探半步再走整步，多步法复用上一步、改猜原图；<br />
+步子按 λ 来分，十次调用就够用。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D18（λ 的定义、精确算掉哪一部分、一阶就是 DDIM）、D19（DPM-Solver++(2M) 的两处改动）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ DPM-Solver（Lu et al. 2022）</td>
+<td>§3.1 L225–L259</td>
+<td>λ 的定义、换元以后的精确解公式 (3.4)，为什么能把线性部分算掉</td>
+</tr>
+<tr>
+<td>★ DPM-Solver</td>
+<td>§3.2 L265–L343</td>
+<td>泰勒展开到 k 阶；DPM-Solver-1 / -2 / -3 的算法</td>
+</tr>
+<tr>
+<td>DPM-Solver</td>
+<td>§3.3 L398–L406；附录 C</td>
+<td>步长：λ 均匀 vs 自适应</td>
+</tr>
+<tr>
+<td>DPM-Solver</td>
+<td>§4.1 L430 起</td>
+<td>DDIM 就是 DPM-Solver-1，为什么 DDIM 比普通欧拉好</td>
+</tr>
+<tr>
+<td>DPM-Solver++（Lu et al. 2022b，arXiv 2211.01095，本地未归档）</td>
+<td>方法节</td>
+<td>改猜 x̂₀、多步法；配合 CFG 时更稳</td>
+</tr>
+<tr>
+<td>第 11 章 EDM</td>
+<td>Heun 二阶、ρ 步长</td>
+<td>另一套"二阶 + 好步长"的组合</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>常数变易法</strong>：ODE <span class="arithmatex">\(\frac{dx}{dt} = f(t)x + g(t)\varepsilon_\theta\)</span> 的线性部分 <span class="arithmatex">\(f(t)x\)</span> 有精确解（指数），剩下的写成积分。DPM-Solver 把积分变量换成 λ，被积函数变成 <span class="arithmatex">\(e^{-\lambda}\hat\varepsilon_\theta\)</span>，再对 <span class="arithmatex">\(\hat\varepsilon_\theta\)</span> 做泰勒展开。</li>
+<li><strong>为什么一阶就是 DDIM</strong>：<span class="arithmatex">\(\sigma_t(e^h - 1) = \sigma_t\big(\frac{\alpha_t\sigma_s}{\sigma_t\alpha_s} - 1\big) = \frac{\alpha_t\sigma_s}{\alpha_s} - \sigma_t\)</span>，代回去整理就得到 <span class="arithmatex">\(\alpha_t\hat x_0 + \sigma_t\varepsilon_\theta\)</span>，正是第 7 章"猜 x̂₀、再按 t 的比例重新混"。</li>
+<li><strong>阶数</strong>：k 阶方法每一步的局部误差是 <span class="arithmatex">\(O(h^{k+1})\)</span>，总误差 <span class="arithmatex">\(O(h^k)\)</span>。NFE 翻倍、h 减半时，一阶误差约减半，二阶约降到四分之一：上面表里 DDIM 20 → 50 次误差从 0.171 降到 0.071，DPM-Solver++ 从 0.020 降到 0.003。</li>
+<li><strong>高斯玩具为什么能算准</strong>：数据是 N(M, S²) 时，最好的去噪网络 <span class="arithmatex">\(\mathbb E[\varepsilon\mid x_t]\)</span> 是 x_t 的线性函数，概率流 ODE 的解保持"标准化后的位置 <span class="arithmatex">\((x_t - \alpha_t M)/\sqrt{\alpha_t^2S^2 + \sigma_t^2}\)</span> 不变"，终点有精确公式。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\lambda_t = \log(\alpha_t/\sigma_t)\)</span></td>
+<td>新时间轴</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_t = \frac{\alpha_t}{\alpha_s}x_s - \alpha_t\int e^{-\lambda}\hat\varepsilon_\theta\,d\lambda\)</span></td>
+<td>精确解（线性部分算掉）</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_t = \frac{\alpha_t}{\alpha_s}x_s - \sigma_t(e^h-1)\varepsilon_\theta(x_s)\)</span></td>
+<td>DPM-Solver-1 = DDIM</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(u = \frac{\alpha_m}{\alpha_s}x_s - \sigma_m(e^{h/2}-1)\varepsilon_\theta(x_s)\)</span>；<span class="arithmatex">\(x_t = \frac{\alpha_t}{\alpha_s}x_s - \sigma_t(e^h-1)\varepsilon_\theta(u)\)</span></td>
+<td>DPM-Solver-2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch08_dpm_solver.py</code>，配套测试 <code>tests/test_ch08.py</code>。不训练网络，用一维高斯数据的精确去噪器：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch08_dpm_solver.py  
+uv run pytest tests/test_ch08.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 λ</td>
+<td>½ log SNR</td>
+<td><code>lam(ab_of(t))</code></td>
+<td>t = 1000：−5.059</td>
+</tr>
+<tr>
+<td>第二步 一阶</td>
+<td>式 (3.7)</td>
+<td><code>ddim_update(x, ab_s, ab_t)</code></td>
+<td>NFE = 10：0.323</td>
+</tr>
+<tr>
+<td>第三步 二阶</td>
+<td>Algorithm 1</td>
+<td><code>dpm2_update(...)</code></td>
+<td>NFE = 50：0.015</td>
+</tr>
+<tr>
+<td>第三步 ++(2M)</td>
+<td>猜 x̂₀ + 多步</td>
+<td><code>dpmpp_2m(x_T, n)</code></td>
+<td>NFE = 10：0.050</td>
+</tr>
+<tr>
+<td>第四步 步长</td>
+<td>t 均匀 / λ 均匀</td>
+<td><code>solve(x_T, 20, "ddim", spacing)</code></td>
+<td>0.199 / 0.171</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">h = lam(ab_t) - lam(ab_s)                                                  # 这一步在 λ 上跨多远
+x_t = a_t / a_s * x - s_t * math.expm1(h) * eps_fn(x, ab_s)                # 一阶（= DDIM）
+u = a_m / a_s * x - s_m * math.expm1(h / 2) * eps_fn(x, ab_s)              # 二阶：先到中点
+x_t = a_t / a_s * x - s_t * math.expm1(h) * eps_fn(u, ab_m)                # 用中点的 ε 走整步
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong><code>math.expm1(h)</code> 而不是 <code>math.exp(h) - 1</code></strong>：h 很小时 <span class="arithmatex">\(e^h - 1\)</span> 会损失精度，<code>expm1</code> 专门算这个。</li>
+<li><strong>λ 的中点要换回 ᾱ</strong>：<code>ab_from_lam(l)</code> = <span class="arithmatex">\(1/(1 + e^{-2\lambda})\)</span>。网络是按 t（或 ᾱ）训练的，中点那一步要先把 λ 换算回 ᾱ 再问网络。</li>
+<li><strong>终点停在 t = 1，不是 t = 0</strong>：t = 0 时 σ = 0、λ = ∞，公式里会出现无穷大。代码停在 ᾱ_1 = 0.9999，DPM-Solver 原文也停在一个很小的 ε 上（L320 起的 <span class="arithmatex">\(t_M\)</span>）。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>S</code>（数据的标准差）从 0.5 改成 0.05（数据几乎是一个点），再看三种解法在 NFE = 10 时的误差。</li>
+<li>试 <code>solve(x_T, 10, "dpm2", "t")</code>：二阶配 t 均匀，误差会怎样？</li>
+</ul><nav class="pager"><a href="07-ddim.html">← 第 7 章 · DDIM：同一个模型，换个走法，20 步就够</a><a href="09-score-langevin.html">第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>附录 · Diffusion Model 和 Diffusion Policy 有什么区别 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html" class="cur">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="diffusion-model-diffusion-policy">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</h1>
+<blockquote>
+<p>本篇回答：Diffusion Policy 是另一种模型吗？它和画图的扩散模型差在哪？<br />
+讲解日期：2026-11-06（第 1 章讲完第一步时的追问）· 相关：<a href="../lessons/01-ink-in-water.html">第 1 章</a>、vla-deep-dive <a href="https://wikieden.github.io/vla-from-scratch/lessons/04-multimodality.html">第 4 章 多峰</a><br />
+对应原文：Diffusion Policy（Chi et al. 2023）<code>vla-deep-dive/materials/text/papers/diffusion-policy-2303.04137.txt</code> §2.3 L214–L232、§3.4 L254–L266、L197–L211</p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="_2">一句话</h3>
+<p><strong>Diffusion Policy 不是一种新模型，而是把扩散模型拿去生成"机器人动作"。</strong> 方法（加噪 → 学去噪 → 从噪声倒着走）完全一样，改的只是"生成什么"和"照着什么生成"。</p>
+<h3 id="_3">类比：同一个画家，换了一张画布</h3>
+<p>扩散模型像一个画家，会"从一团乱涂一点点修成一幅画"。</p>
+<ul>
+<li><strong>画图（Diffusion Model）</strong>：画布是图片，修出来的是一张猫图；</li>
+<li><strong>出动作（Diffusion Policy）</strong>：画布换成"机械臂接下来 16 步怎么动"，修出来的是一段动作轨迹；而且画家每次都要<strong>先看一眼摄像头</strong>，照着眼前的场景来修。</li>
+</ul>
+<p>第 1 章说"一张图 = 一个点"。同样，一段动作也是一串数：比如 16 步 × 每步 7 个数（xyz、姿态、夹爪）= 112 个数，也是一个点。扩散模型不在乎这个点代表的是图还是动作。</p>
+<h3 id="_4">原文说的两处改动</h3>
+<p>论文 §2.3（L214–L219）：DDPM 一般用来生成图片，用它来学机器人策略，需要两处改动：</p>
+<ol>
+<li><strong>输出 <span class="arithmatex">\(x\)</span> 从图片换成机器人动作</strong>；</li>
+<li><strong>去噪过程以当前观测 <span class="arithmatex">\(O_t\)</span> 为条件</strong>（看着摄像头画面和机器人状态来去噪）。</li>
+</ol>
+<h3 id="_5">对照表</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Diffusion Model（画图）</th>
+<th>Diffusion Policy（出动作）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成什么</td>
+<td>一张图 <span class="arithmatex">\(x\)</span></td>
+<td>一段动作 <span class="arithmatex">\(A_t\)</span>（未来 <span class="arithmatex">\(T_p\)</span> 步，论文里常用 16 步）</td>
+</tr>
+<tr>
+<td>照着什么生成</td>
+<td>可以什么都不照（无条件），或照一句文字</td>
+<td><strong>必须照着当前观测</strong> <span class="arithmatex">\(O_t\)</span>（图像 + 机器人状态），学的是 <span class="arithmatex">\(p(A_t \mid O_t)\)</span>（L197–L198）</td>
+</tr>
+<tr>
+<td>网络预测什么</td>
+<td>噪声 <span class="arithmatex">\(\varepsilon\)</span></td>
+<td>一样，预测噪声：<span class="arithmatex">\(L = \text{MSE}(\varepsilon^k, \varepsilon_\theta(O_t, A_t^0 + \varepsilon^k, k))\)</span>（L211）</td>
+</tr>
+<tr>
+<td>维度</td>
+<td>很大：64×64×3 = 12288 起</td>
+<td>很小：几十到一两百个数</td>
+</tr>
+<tr>
+<td>去噪步数</td>
+<td>DDPM 训练和采样都是 1000 步</td>
+<td>训练 100 步，用 DDIM 采样只走 10 步（L263–L265）</td>
+</tr>
+<tr>
+<td>速度要求</td>
+<td>慢点没关系，等几秒出图</td>
+<td><strong>必须快</strong>：机器人要边看边动，论文在 3080 上 0.1 秒出一段（L265–L266）</td>
+</tr>
+<tr>
+<td>生成完怎么用</td>
+<td>输出就是成品</td>
+<td>只执行前 <span class="arithmatex">\(T_a\)</span> 步（比如 8 步），然后重新看、重新生成（L226–L232，"滚动执行"）</td>
+</tr>
+<tr>
+<td>怎么算好</td>
+<td>图像不像、清不清楚（FID 等）</td>
+<td>任务做没做成（成功率）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_6">为什么机器人要用扩散，而不是直接回归一个动作</h3>
+<p>这就是 vla-deep-dive 第 4 章讲的<strong>多峰</strong>：路中间有块石头，老司机有一半从左绕、一半从右绕。直接回归会把两种做法平均，结果正对着石头撞上去。扩散模型每次从一团新的噪声出发，<strong>抽出一种</strong>做法（左或右），不会取平均。画图时也一样：模型不会把"橘猫"和"黑猫"平均成一只灰糊糊的猫。</p>
+<h3 id="_7">一句话</h3>
+<p>同一套扩散方法：画图是"从噪声修出一张图"，Diffusion Policy 是"<strong>看着眼前</strong>从噪声修出接下来一段动作"，并且要修得快，执行一小段就重新看。</p>
+<h2 id="_8">口诀</h2>
+<blockquote>
+<p>方法不变换画布：图片换成动作；<br />
+多一个条件看眼前，步数砍到十步，执行一段再重看。</p>
+</blockquote>
+<h2 id="_9">本篇复习卡片</h2>
+<ul>
+<li>D01（Diffusion Model vs Diffusion Policy：两处改动 + 为什么要快）</li>
+</ul>
+<h2 id="_10">附录 · 延伸阅读</h2>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Diffusion Policy（Chi et al. 2023）</td>
+<td>§2.3 L214–L239、Fig. 2（L179–L188）</td>
+<td>两处改动、<span class="arithmatex">\(T_o / T_p / T_a\)</span> 三个长度、FiLM 怎么把观测接进去</td>
+</tr>
+<tr>
+<td>Diffusion Policy</td>
+<td>§3.4 L254–L266</td>
+<td>为什么用 DDIM：训练 100 步、推理 10 步</td>
+</tr>
+<tr>
+<td>Diffusion Policy</td>
+<td>§4.1 L276 起、Fig. 3</td>
+<td>多峰：Push-T 里左绕右绕都学会，每次只选一种</td>
+</tr>
+<tr>
+<td>vla-deep-dive 第 4 章</td>
+<td>全章</td>
+<td>多峰、"抽定了就别变心"</td>
+</tr>
+<tr>
+<td>π0（vla-deep-dive 第 8 章）</td>
+<td>flow matching 动作头</td>
+<td>同一思路的下一代：把扩散换成本专题阶段 E 的 flow matching</td>
+</tr>
+<tr>
+<td>DDIM（<code>materials/text/papers/ddim-2010.02502.txt</code>）</td>
+<td>本专题阶段 C</td>
+<td>为什么能用比训练少得多的步数采样</td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

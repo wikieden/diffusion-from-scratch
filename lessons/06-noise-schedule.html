@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 6 章 · 噪声表：每一步加多少，决定了步子花在哪 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html" class="cur"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="6">第 6 章 · 噪声表：每一步加多少，决定了步子花在哪</h1><div class="run"><a class="btn" href="../animations/06-noise-schedule.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch06_noise_schedule.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch06_noise_schedule.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch06_noise_schedule.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：β 为什么从 10⁻⁴ 线性涨到 0.02？换一张表会怎样？"信噪比"这个量为什么能把各种表放在一起比？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/05-ddpm-sampling.html">第 5 章 DDPM 怎么采样</a> · 下一章：<a href="../lessons/07-ddim.html">第 7 章 DDIM</a><br />
+对应原文：Improved DDPM <code>materials/text/papers/improved-ddpm-2102.09672.txt</code> §3.2 L267–L275、式 (17) L240–L243、L250、L257–L264、Figure 3 L218–L222、L234–L238；VDM <code>materials/text/papers/variational-diffusion-models-2107.00630.txt</code> 式 (1)(2) L155–L162<br />
+本章缩写：SNR = Signal-to-Noise Ratio（信号 / 噪声 / 比：信号的方差除以噪声的方差）；log SNR = SNR 取自然对数；VDM = Variational Diffusion Models（变分 / 扩散 / 模型，Kingma et al. 2021）；cos = cosine（余弦）；s = 余弦表里的小偏移 0.008。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-24">第一步：线性表和余弦表（2026-11-24）</h3>
+<p><strong>类比：下山的路。</strong> 同样从山顶（原图）走到山脚（纯噪声），线性表是"前面缓、后面陡、最后一段平地走很久"；余弦表是"一路匀速往下"。</p>
+<ul>
+<li><strong>线性表</strong>（DDPM）：<span class="arithmatex">\(\beta_t\)</span> 从 <span class="arithmatex">\(10^{-4}\)</span> 线性涨到 0.02，ᾱ 是连乘（第 3 章）；</li>
+<li><strong>余弦表</strong>（Improved DDPM 式 17，L240–L243）：直接规定 ᾱ 的形状</li>
+</ul>
+<div class="arithmatex">\[\bar\alpha_t = \frac{f(t)}{f(0)},\qquad f(t) = \cos^2\!\Big(\frac{t/T + s}{1+s}\cdot\frac{\pi}{2}\Big),\quad s = 0.008\]</div>
+<p>再由 <span class="arithmatex">\(\beta_t = 1 - \bar\alpha_t/\bar\alpha_{t-1}\)</span> 反推每步的 β，并截到不超过 0.999（L250 右栏：防止扩散末端出现奇点）。</p>
+<p><strong>例子</strong>（代码算的 ᾱ_t）：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>线性 ᾱ</th>
+<th>余弦 ᾱ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.99990</td>
+<td>0.99996</td>
+</tr>
+<tr>
+<td>250</td>
+<td>0.52409</td>
+<td>0.84701</td>
+</tr>
+<tr>
+<td>500</td>
+<td>0.07859</td>
+<td>0.49384</td>
+</tr>
+<tr>
+<td>750</td>
+<td>0.00335</td>
+<td>0.14427</td>
+</tr>
+<tr>
+<td>900</td>
+<td>0.00028</td>
+<td>0.02409</td>
+</tr>
+</tbody>
+</table>
+<p>线性表到 t = 500 时原图只剩 √0.079 = 28%；余弦表到 t = 500 还剩 √0.494 = 70%。</p>
+<p><img alt="两张表的 ᾱ_t：线性表掉得快，余弦表接近一条斜线" src="../figures/06-noise-schedule-curves.png" />
+<em>图 6-1 · 线性表（蓝）在 t ≈ 600 以后几乎贴着 0；余弦表（橙）在中段近似匀速下降</em></p>
+<p><strong>一句话</strong>：线性表规定每步的 β，余弦表直接规定 ᾱ 的形状；余弦表的 ᾱ 下降得更均匀。</p>
+<h3 id="snr2026-11-24">第二步：信噪比 SNR：一把能比较所有表的尺子（2026-11-24）</h3>
+<p><strong>类比：嘈杂的饭馆里听人说话。</strong> 能不能听清，不看对方声音的绝对大小，而看"人声比噪声大多少倍"。x_t 里原图的成分方差是 ᾱ，噪声的方差是 1 − ᾱ：</p>
+<div class="arithmatex">\[\text{SNR}(t) = \frac{\bar\alpha_t}{1-\bar\alpha_t}\]</div>
+<p>这是 VDM 式 (2) <span class="arithmatex">\(\text{SNR}(t) = \alpha_t^2/\sigma_t^2\)</span> 在 DDPM 写法下的样子（VDM 的 α_t 就是 <span class="arithmatex">\(\sqrt{\bar\alpha_t}\)</span>，L155–L160）。SNR 跨很多个数量级，看 log SNR 更清楚：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>线性 log SNR</th>
+<th>余弦 log SNR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>9.21</td>
+<td>10.09</td>
+</tr>
+<tr>
+<td>250</td>
+<td>0.10</td>
+<td>1.71</td>
+</tr>
+<tr>
+<td>500</td>
+<td>−2.46</td>
+<td>−0.02</td>
+</tr>
+<tr>
+<td>750</td>
+<td>−5.70</td>
+<td>−1.78</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>−10.12</td>
+<td>−19.84</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>SNR = 1（log SNR = 0，原图和噪声一样大）：线性表在 t = 260，余弦表在 t = 497，正好在中间；</li>
+<li>两张表其实都在"从高 SNR 走到低 SNR"，区别只是<strong>每个 SNR 区间分到多少步</strong>。VDM 证明（L19–L23）：在连续时间下，ELBO 只和两端的 SNR 有关，中间怎么走不影响 ELBO 本身，但影响训练和采样的效率。</li>
+</ul>
+<p><img alt="log SNR 随 t 的曲线" src="../figures/06-noise-schedule-logsnr.png" />
+<em>图 6-2 · 余弦表的 log SNR 在中段近似直线，过 0 点在 t ≈ 500；线性表在 t ≈ 260 就过 0，后面一路往下</em></p>
+<p><strong>一句话</strong>：SNR = ᾱ/(1−ᾱ) 是"原图比噪声大多少"；不同的表只是把步数分配到不同的 SNR 区间。</p>
+<h3 id="2026-11-24_1">第三步：线性表的后段在浪费步数（2026-11-24）</h3>
+<p><strong>类比：最后半小时都在看一团雾。</strong> 原图只剩不到 5% 时，x_t 和纯噪声已经分不出来；在这一段反复去噪，几乎没有新信息。</p>
+<p><strong>Improved DDPM 的观察</strong>（L218–L222、L270–L275）：线性表最后四分之一的 x_t 几乎全是噪声；对 32×32、64×64 这种小图，前向过程的后段"太吵了"。它们还做了一个实验（L234–L238）：采样时直接跳过反向过程开头的 20%，FID 几乎不变。</p>
+<p><strong>例子</strong>（代码：√ᾱ &lt; 0.05 即原图剩不到 5% 的步数占比）：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>这一段占的步数</th>
+<th>最后一步 ᾱ_T</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>线性</td>
+<td><strong>23.1%</strong></td>
+<td>4.04 × 10⁻⁵</td>
+</tr>
+<tr>
+<td>余弦</td>
+<td>3.3%</td>
+<td>2.43 × 10⁻⁹</td>
+</tr>
+</tbody>
+</table>
+<p>线性表有将近四分之一的步数花在"看雾"上；余弦表把这些步数挪到了中段，那里才是从噪声里辨认出结构的关键区间。</p>
+<p><strong>一句话</strong>：线性表约 23% 的步数在原图只剩不到 5% 的区间里空转；余弦表把步数挪到中段，小图上效果更好。</p>
+<h3 id="2026-11-24_2">第四步：总步数变少时，线性表的终点不再是纯噪声（2026-11-24）</h3>
+<p><strong>类比：同样的坡度，路程缩短十倍就下不到山脚。</strong> 线性表的 β 上限固定是 0.02；如果总步数 T 从 1000 改成 100，β 加起来只有原来的十分之一。</p>
+<p><strong>例子</strong>（代码）：</p>
+<table>
+<thead>
+<tr>
+<th>T</th>
+<th>线性 ᾱ_T</th>
+<th>余弦 ᾱ_T</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000</td>
+<td>0.0000（4 × 10⁻⁵）</td>
+<td>2.4 × 10⁻⁹</td>
+</tr>
+<tr>
+<td>100</td>
+<td><strong>0.3636</strong></td>
+<td>2.4 × 10⁻⁷</td>
+</tr>
+</tbody>
+</table>
+<p>T = 100 时线性表的终点还剩 √0.36 = 60% 的原图，可采样时却从纯噪声 N(0, I) 出发：训练和采样的起点对不上。余弦表按 t/T 定义，T 是多少都走到 0 附近。</p>
+<p><strong>场景代码</strong>：LeRobot 的 Diffusion Policy 只用 100 步训练，所以默认就用余弦表（<code>vla-deep-dive/materials/code/lerobot/repo/src/lerobot/policies/diffusion/configuration_diffusion.py</code> L139–L143）：</p>
+<pre><code class="language-python">noise_scheduler_type: str = &quot;DDPM&quot;
+num_train_timesteps: int = 100            # 总步数 T = 100
+beta_schedule: str = &quot;squaredcos_cap_v2&quot;  # squared cos = cos²，cap = β 截到 0.999：就是本章的余弦表
+beta_start: float = 0.0001                # 只有选 linear 时才用这两个
+beta_end: float = 0.02
+</code></pre>
+<p><strong>一句话</strong>：T 变小时线性表走不到纯噪声，余弦表不受影响；步数少的场景（如机器人动作）默认用余弦表。</p>
+<h3 id="_2">动画演示：同一张图在两张表下怎么糊掉</h3>
+<p><img alt="线性表 vs 余弦表" src="../animations/06-noise-schedule.gif" /></p>
+<p>可交互版：<a href="../animations/06-noise-schedule.html">animations/06-noise-schedule.html</a>（滑块拖 t；下拉选总步数 T）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>上排是线性表、下排是余弦表，同一个 t 下的螺旋点云（第一步）；</li>
+<li>右边两条 log SNR 曲线，竖线标出当前 t，横线是 SNR = 1（第二步）；</li>
+<li>播放到 t = 750：线性表那排已经全是雾，余弦表还能看出螺旋（第三步）；</li>
+<li>把 T 换成 100：标题里线性表终点的 ᾱ 还有 0.36（原图剩 60%），不是纯噪声；余弦表照样到 2.4 × 10⁻⁷（第四步）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第二步 SNR）：某一步 ᾱ = 0.8。SNR 是多少？log SNR 约为多少？这一步原图和噪声哪个大？</p>
+<p><strong>题 2</strong>（第一步、第三步 两张表）：用本章第一步的表回答：t = 750 时，两张表下原图各还剩几成（√ᾱ）？哪张表在这一步"还有东西可学"？</p>
+<p><strong>题 3</strong>（第四步 步数变少）：有人把 DDPM 的线性表原样拿来，只把 T 改成 50 训练机器人动作。会出什么问题？给两种改法。</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>线性定 β，余弦定 ᾱ；<br />
+信噪比 ᾱ 比一减 ᾱ，取个 log 好比较；<br />
+线性后段四分之一在看雾，余弦把步子挪到中间；<br />
+步数一少线性下不到底，动作扩散默认用余弦。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D14（SNR 的定义、两张表 SNR = 1 各在哪）、D15（余弦表的定义、s 和 0.999 的作用）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Improved DDPM（Nichol &amp; Dhariwal 2021）</td>
+<td>§3.2 L267–L275；式 (17) L240–L243；Figure 3、4 L218–L238</td>
+<td>余弦表的动机和定义；线性表后四分之一几乎全是噪声、跳过 20% 不影响 FID</td>
+</tr>
+<tr>
+<td>Improved DDPM</td>
+<td>式 (15) L250</td>
+<td>学方差：在 β 和 β̃ 之间插值（第 5 章第三步）</td>
+</tr>
+<tr>
+<td>★ VDM（Kingma et al. 2021）</td>
+<td>式 (1)(2) L150–L162；摘要 L19–L23</td>
+<td>用 SNR 统一描述各种表；连续时间下 ELBO 只依赖两端 SNR</td>
+</tr>
+<tr>
+<td>SD3（<code>transformer-deep-dive/materials/text/papers/sd3-rectified-flow-transformers-2403.03206.txt</code>）</td>
+<td>式 (19)–(23) L214–L230、L615–L645</td>
+<td>第 16 章：不改表，改"训练时 t 抽得多不多"，以及分辨率越大越该往高噪声那头挪</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>余弦表的 β</strong>：<span class="arithmatex">\(\beta_t = 1 - \bar\alpha_t/\bar\alpha_{t-1}\)</span>。t 接近 T 时 <span class="arithmatex">\(\bar\alpha_t \to 0\)</span>，这个比值趋近 0，β 趋近 1；截到 0.999 是为了不让最后一步把信号乘成 0 以后除不回来。</li>
+<li><strong>小偏移 s 的作用</strong>（L259–L264）：开头噪声太小时，网络很难把 ε 猜准；s 的取法是让开头的 β 略小于像素的量化间隔 1/127.5，得到 s = 0.008。代码里 s = 0.008 时 β_1 ≈ 4.1 × 10⁻⁵，s = 0 时只有 2.5 × 10⁻⁶。</li>
+<li><strong>SNR 与 x̂₀ 的放大</strong>：第 5 章 x̂₀ 的误差放大倍数是 <span class="arithmatex">\(1/\sqrt{\text{SNR}}\)</span>。线性表 t = 1000 时 SNR ≈ 4 × 10⁻⁵，放大约 156 倍。</li>
+<li><strong>log SNR 是更自然的时间轴</strong>：第 8 章 DPM-Solver 把 λ = ½ log SNR 当成新的时间变量，ODE 会变得特别好解。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\bar\alpha_t = f(t)/f(0)\)</span>，<span class="arithmatex">\(f(t) = \cos^2\big(\frac{t/T+s}{1+s}\frac{\pi}{2}\big)\)</span></td>
+<td>余弦表</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\beta_t = \min\big(1 - \bar\alpha_t/\bar\alpha_{t-1},\ 0.999\big)\)</span></td>
+<td>由 ᾱ 反推 β</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{SNR}(t) = \bar\alpha_t/(1-\bar\alpha_t)\)</span></td>
+<td>信噪比</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch06_noise_schedule.py</code>，配套测试 <code>tests/test_ch06.py</code>：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch06_noise_schedule.py  
+uv run pytest tests/test_ch06.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 两张表</td>
+<td>线性连乘 / 余弦</td>
+<td><code>linear_alpha_bars()</code>、<code>cosine_alpha_bars()</code></td>
+<td>t = 500：0.07859 / 0.49384</td>
+</tr>
+<tr>
+<td>第二步 SNR</td>
+<td>ᾱ/(1−ᾱ)</td>
+<td><code>snr(ab)</code>，<code>math.log</code></td>
+<td>t = 1000：−10.12 / −19.84</td>
+</tr>
+<tr>
+<td>第二步 SNR = 1</td>
+<td>ᾱ &lt; 0.5</td>
+<td><code>first_t(ab, lambda a: a &lt; 0.5)</code></td>
+<td>260 / 497</td>
+</tr>
+<tr>
+<td>第三步 后段浪费</td>
+<td>√ᾱ &lt; 0.05 的比例</td>
+<td><code>wasted_tail(ab)</code></td>
+<td>23.1% / 3.3%</td>
+</tr>
+<tr>
+<td>第四步 T = 100</td>
+<td>终点 ᾱ_T</td>
+<td><code>linear_alpha_bars(100)[-1]</code></td>
+<td>0.3636</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">t = torch.arange(T + 1, dtype=torch.float64)
+f = torch.cos((t / T + s) / (1 + s) * math.pi / 2) ** 2   # f(t)
+ab = f / f[0]                                            # ᾱ_t = f(t)/f(0)
+betas = (1 - ab[1:] / ab[:-1]).clamp(max=0.999)          # 反推 β，截到 0.999
+alpha_bars = torch.cumprod(1 - betas, 0)                 # 截过以后重新连乘
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>截完 β 要重新连乘</strong>：直接用 f(t)/f(0) 当 ᾱ，最后一步 ᾱ_T 恰好是 0（cos(π/2) = 0）；截到 0.999 以后重新连乘，ᾱ_T 变成 2.4 × 10⁻⁹，不是 0，这样 SNR 和 log 都算得出来。</li>
+<li><strong><code>f</code> 有 T + 1 个点</strong>：t = 0 也要算，因为 ᾱ 用 f(0) 归一化；β 是相邻两点的比值，正好 T 个。</li>
+<li><strong>diffusers 里叫 <code>squaredcos_cap_v2</code></strong>：名字里 squaredcos = cos²，cap = 截到 0.999。读配置文件时认出这个名字，就知道用的是余弦表。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>S_OFFSET</code> 从 0.008 改成 0.02，看 β_1 和 t = 500 的 ᾱ 怎么变。</li>
+<li>调用 <code>wasted_tail(ab, keep=0.1)</code>，把"看雾"的门槛放宽到 10%，再比两张表。</li>
+</ul><nav class="pager"><a href="05-ddpm-sampling.html">← 第 5 章 · DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="07-ddim.html">第 7 章 · DDIM：同一个模型，换个走法，20 步就够 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<main>
+<h1 id="_1">动画演示</h1>
+<p>每章关键原理配一个可交互动画。讲义 md 里嵌的是 GIF（GitHub、Markdown 预览和 Mac 备忘录都能直接播放）；想自己单步、拖滑块，就用浏览器打开同名 <code>.html</code>。</p>
+<table>
+<thead>
+<tr>
+<th>章</th>
+<th>原理</th>
+<th>GIF</th>
+<th>可交互</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>螺旋点云逐步加噪变成雪花（正着放，不用学），再倒放聚回螺旋（要学）；右侧柱子：原图还剩多少、噪声占多少</td>
+<td><a href="01-ink-in-water.gif">01-ink-in-water.gif</a></td>
+<td><a href="01-ink-in-water.html">html</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td>VAE：KL 权重从 0 拉到 1，三根细针变成三团雾、挤到标准位置 N(0, 1)，随手抽的 z 掉进洞的比例从 93% 降到 3%；最后演示重参数化 z = μ + σε</td>
+<td><a href="02-vae.gif">02-vae.gif</a></td>
+<td><a href="02-vae.html">html</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td>螺旋点云按闭式一步跳 / 逐步加噪；√ᾱ 与 √(1−ᾱ) 两根柱子</td>
+<td><a href="03-forward.gif">03-forward.gif</a></td>
+<td><a href="03-forward.html">html</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td>Algorithm 1：x₀、t、ε 拼出 x_t，猜的 ε_θ 与 loss；后验均值在 x₀ 与 x_t 之间的位置</td>
+<td><a href="04-ddpm-training.gif">04-ddpm-training.gif</a></td>
+<td><a href="04-ddpm-training.html">html</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td>理想去噪器倒着走 1000 步：x_t 和猜的 x̂₀；σ = 0 时挤成一团</td>
+<td><a href="05-ddpm-sampling.gif">05-ddpm-sampling.gif</a></td>
+<td><a href="05-ddpm-sampling.html">html</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td>线性表 vs 余弦表的点云与 log SNR 曲线；T = 100 时线性表走不到纯噪声</td>
+<td><a href="06-noise-schedule.gif">06-noise-schedule.gif</a></td>
+<td><a href="06-noise-schedule.html">html</a></td>
+</tr>
+<tr>
+<td>07</td>
+<td>DDIM 跳步的站点、η = 0 / 1 的轨迹、同起点是否重合</td>
+<td><a href="07-ddim.gif">07-ddim.gif</a></td>
+<td><a href="07-ddim.html">html</a></td>
+</tr>
+<tr>
+<td>08</td>
+<td>高斯数据上 DDIM、DPM-Solver-2、DPM-Solver++(2M) 的折线与精确轨迹</td>
+<td><a href="08-dpm-solver.gif">08-dpm-solver.gif</a></td>
+<td><a href="08-dpm-solver.html">html</a></td>
+</tr>
+<tr>
+<td>09</td>
+<td>两峰分布：普通 Langevin 分错比例，退火 Langevin 一档档分对</td>
+<td><a href="09-score-langevin.gif">09-score-langevin.gif</a></td>
+<td><a href="09-score-langevin.html">html</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>反向 SDE 与概率流 ODE：5 条轨迹 + 终点直方图</td>
+<td><a href="10-sde.gif">10-sde.gif</a></td>
+<td><a href="10-sde.html">html</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>ρ 决定 σ 的位置、欧拉 vs Heun、预处理系数随 σ 变化</td>
+<td><a href="11-edm.gif">11-edm.gif</a></td>
+<td><a href="11-edm.html">html</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>配对直线、交叉处的平均速度、按平均速度生成（1 步全挤到中间）</td>
+<td><a href="12-flow-matching.gif">12-flow-matching.gif</a></td>
+<td><a href="12-flow-matching.html">html</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td>1-rectified 的弯路 vs 2-rectified 的直线；1 步生成</td>
+<td><a href="13-rectified-flow.gif">13-rectified-flow.gif</a></td>
+<td><a href="13-rectified-flow.html">html</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td>CFG 强度 w：ε 沿条件方向外推，类 1 样本变窄、往外推</td>
+<td><a href="14-guidance.gif">14-guidance.gif</a></td>
+<td><a href="14-guidance.html">html</a></td>
+</tr>
+<tr>
+<td>15</td>
+<td>U-Net 一次前向（下采样、跳连、上采样）；LDM 流程与 f 的取舍</td>
+<td><a href="15-unet-ldm.gif">15-unet-ldm.gif</a></td>
+<td><a href="15-unet-ldm.html">html</a></td>
+</tr>
+<tr>
+<td>16</td>
+<td>patch 大小与 token 数、logit-normal 抽 t、分辨率平移曲线</td>
+<td><a href="16-dit-sd3.gif">16-dit-sd3.gif</a></td>
+<td><a href="16-dit-sd3.html">html</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td>渐进蒸馏步数逐轮减半；一致性函数把轨迹上的点映回起点</td>
+<td><a href="17-few-step.gif">17-few-step.gif</a></td>
+<td><a href="17-few-step.html">html</a></td>
+</tr>
+<tr>
+<td>18</td>
+<td>视频帧数 → token；动作滚动执行与网络调用次数</td>
+<td><a href="18-video-action.gif">18-video-action.gif</a></td>
+<td><a href="18-video-action.html">html</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="_2">跑起来看（按钮、滑块能动）</h2>
+<p>在仓库根目录的 Claude 会话里说"打开扩散第 N 章动画"即可（<code>.claude/launch.json</code> 里的 <code>diffusion-animations</code> 配置）。自己在终端跑：</p>
+<pre><code class="language-bash">python3 -m http.server 8344 --directory diffusion-models/notes/animations
+</code></pre>
+<p>然后浏览器打开 <code>http://localhost:8344/01-ink-in-water.html</code>。</p>
+<h2 id="_3">新增或修改一个动画</h2>
+<ol>
+<li>页面引用 <code>anim.css</code> 和 <code>anim.js</code>（从 transformer-deep-dive 复制来的同一套），提供 <code>reset(seed)</code> 和 <code>next()</code>（返回 <code>false</code> 表示播完），用 <code>setupPlayer({captureSeed, reset, next}, 毫秒)</code> 挂上播放按钮。</li>
+<li>重新录 GIF（在本目录下执行），录完删掉多出来的 <code>*-last.png</code>：</li>
+</ol>
+<p><code>bash
+   node ../../../tools/anim-capture/capture.mjs 01-ink-in-water.html 01-ink-in-water.gif 900</code></p>
+<p>第 3–18 章的页面由 <code>python3 work/animations/diffusion-mk.py diffusion-models/notes/animations</code>（仓库根目录）统一生成，录 GIF 时每帧 1400 毫秒；采样类动画用"理想去噪器"（对几百个训练点精确求后验）现场算，不需要训练好的模型。</p>
+<ol start="3">
+<li>在对应讲义的"讲解"末尾写 <code>### 动画演示</code>，然后跑 <code>tools/notes-sync/sync.sh diffusion-models "扩散模型"</code>。</li>
+</ol>
+</main>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

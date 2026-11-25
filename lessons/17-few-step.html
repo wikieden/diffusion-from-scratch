@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 17 章 · 少步生成：蒸馏到一两步，一致性模型一步回到起点 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html" class="cur"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="17">第 17 章 · 少步生成：蒸馏到一两步，一致性模型一步回到起点</h1><div class="run"><a class="btn" href="../animations/17-few-step.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch17_few_step.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch17_few_step.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch17_few_step.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：DDIM、DPM-Solver 把步数降到 10–20（第 7、8 章），reflow 能一步（第 13 章）。还有没有更直接的办法：让一个学生网络一步就做到老师走很多步的效果？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/16-dit-sd3.html">第 16 章 DiT 与 SD3</a> · 下一章：<a href="../lessons/18-video-action.html">第 18 章 换画布：视频与动作</a><br />
+对应原文：Progressive Distillation <code>materials/text/papers/progressive-distillation-2202.00512.txt</code> 摘要 L28–L34、§3 L180–L186、Algorithm 2 L224–L245、§4 参数化 L253–L300、式 (42) L1003、实验设置 L428–L432；Consistency Models <code>materials/text/papers/consistency-models-2303.01469.txt</code> 摘要 L20–L36、§3 定义 L118–L135、边界条件 式 (4)(5) L136–L165、Algorithm 1 L195–L207、Algorithm 2/3 L268、附录 c_skip / c_out L1666–L1672<br />
+本章缩写：渐进蒸馏 = Progressive Distillation（渐进 / 蒸馏：每轮步数减半）；teacher / student = 老师（走多步的原模型）/ 学生（要学会少走一半的新模型）；x̃ = 学生要猜的目标；一致性模型 = Consistency Model；f(x, σ) = 一致性函数：把轨迹上任意一点映回起点；CD = Consistency Distillation（一致性蒸馏：用预训练扩散模型当老师）；CT = Consistency Training（一致性训练：不要老师，从零训练）；ε（本章）= 一致性模型的最小噪声 0.002。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-24">第一步：渐进蒸馏：每一轮让学生一步走完老师的两步（2026-11-24）</h3>
+<p><strong>类比：老师傅两步做完的事，徒弟学着一步做完；徒弟出师以后当老师，再教下一个徒弟一步做完他的两步。</strong> 每一轮步数减半（L28–L30、L180–L186）：</p>
+<table>
+<thead>
+<tr>
+<th>起点</th>
+<th>到 4 步要几轮</th>
+<th>到 1 步要几轮</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8192 步（CIFAR-10）</td>
+<td>11</td>
+<td>13</td>
+</tr>
+<tr>
+<td>1024 步（其他数据集）</td>
+<td>8</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+<p>论文的起点就是这两个数（L428–L429）；蒸馏到 4 步的总花费和训练原模型差不多（L432）。</p>
+<p><strong>每一轮怎么训</strong>（Algorithm 2，L224–L245）：</p>
+<ol>
+<li>学生从老师复制权重（θ ← η）；</li>
+<li>抽数据、抽 t（只在学生要走的 N 个格点上）、加噪得到 <span class="arithmatex">\(z_t\)</span>；</li>
+<li>老师用确定性 DDIM（第 7 章）走<strong>两小步</strong>：<span class="arithmatex">\(t \to t' = t - 0.5/N \to t'' = t - 1/N\)</span>，到达 <span class="arithmatex">\(z_{t''}\)</span>；</li>
+<li>反推：学生要从 <span class="arithmatex">\(z_t\)</span> <strong>一步</strong> DDIM 走到同一个 <span class="arithmatex">\(z_{t''}\)</span>，它应该猜哪个原图 x̃？</li>
+</ol>
+<div class="arithmatex">\[\tilde x = \frac{z_{t''} - (\sigma_{t''}/\sigma_t)\,z_t}{\alpha_{t''} - (\sigma_{t''}/\sigma_t)\,\alpha_t}\]</div>
+<ol start="5">
+<li>学生的 loss = <span class="arithmatex">\(\|\tilde x - \hat x_\theta(z_t)\|^2\)</span>（乘一个权重）。</li>
+</ol>
+<p>学到的不是"真正的原图"，而是"能让一大步落在老师两小步终点的那个原图"。</p>
+<p><img alt="渐进蒸馏：每一轮步数减半" src="../figures/17-few-step-progressive.png" />
+<em>图 17-1 · 一排 8 步的老师 → 4 步的学生 → 2 步 → 1 步；每个学生的一步对准老师的两步</em></p>
+<p><strong>一句话</strong>：渐进蒸馏每轮让学生一步走到老师两步的终点，反推出学生该猜的 x̃；步数逐轮减半，从 1024 到 4 步要 8 轮。</p>
+<h3 id="x2026-11-24">第二步：为什么不能直接用老师的 x̂：两步路是弯的（2026-11-24）</h3>
+<p><strong>类比：两段路各走直线拐了个弯；你想一步直线到同一个终点，方向得重新算，不能照抄第一段的方向。</strong></p>
+<p><strong>例子</strong>（代码：数据是 N(0.3, 0.5²)，老师是这个数据的最好去噪器；从 t = 800 出发，老师走 800 → 600 → 400 两步）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>落点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>老师两步：<span class="arithmatex">\(z_{400}\)</span></td>
+<td>[0.7595, −1.0623]</td>
+</tr>
+<tr>
+<td>学生用 x̃ = [0.3221, 0.2578] 走一步</td>
+<td>[0.7595, −1.0623]（完全一样）</td>
+</tr>
+<tr>
+<td>学生直接用老师在 t = 800 的 x̂ 走一大步</td>
+<td>[0.7532, −1.0504]（差了一点）</td>
+</tr>
+</tbody>
+</table>
+<p>差得不多，是因为这个高斯玩具的轨迹本来就几乎是直的；真实图片的轨迹越弯，一大步直接用老师的 x̂ 差得越多。每轮都按式 (42)（L1003）反推目标，误差才不会一轮轮累积。</p>
+<p><strong>一句话</strong>：学生要猜的 x̃ 是反推出来的"能一步到老师两步终点"的原图，不是老师的 x̂；轨迹越弯差别越大。</p>
+<h3 id="2026-11-24_1">第三步：一致性模型：轨迹上任何一点，都映回同一个起点（2026-11-24）</h3>
+<p><strong>类比：一条河上漂着很多树叶，不管你在哪一段捞起一片，都能说出它是从哪个源头漂下来的。</strong> 概率流 ODE（第 10 章）的每条轨迹都从一个数据点 <span class="arithmatex">\(x_\epsilon\)</span> 出发、一路加噪到 <span class="arithmatex">\(x_T\)</span>。一致性函数 f 把这条轨迹上<strong>任意一点</strong>都映回起点（§3，L118–L130）：</p>
+<div class="arithmatex">\[f(x_t, t) = f(x_{t'}, t')\quad\text{对同一条轨迹上的任意 } t, t' \in [\epsilon, T]\]</div>
+<p>这叫<strong>自洽性</strong>（self-consistency）。学会了 f，从纯噪声 <span class="arithmatex">\(x_T\)</span> 一步 <span class="arithmatex">\(f(x_T, T)\)</span> 就得到数据（L178–L180）。</p>
+<p><strong>例子</strong>（代码：数据 N(0.3, 0.5²)，这时精确的一致性函数有公式；取起点 <span class="arithmatex">\(x_\epsilon = 1.1\)</span>，沿轨迹走到不同的 σ，再用 f 映回去）：</p>
+<table>
+<thead>
+<tr>
+<th>σ</th>
+<th>轨迹上的点</th>
+<th>f 映回</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>1.116</td>
+<td>1.1000</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>2.089</td>
+<td>1.1000</td>
+</tr>
+<tr>
+<td>10.0</td>
+<td>16.320</td>
+<td>1.1000</td>
+</tr>
+<tr>
+<td>80.0</td>
+<td>128.301</td>
+<td>1.1000</td>
+</tr>
+</tbody>
+</table>
+<p><strong>生成</strong>（代码：从 <span class="arithmatex">\(\mathcal N(0, 80^2)\)</span> 抽 10 万个点，一步映回）：均值 0.298、标准差 0.502，和数据的 0.3、0.5 一致。</p>
+<p><img alt="一致性函数：同一条轨迹上的点都映到同一个起点" src="../figures/17-few-step-consistency.png" />
+<em>图 17-2 · 横轴 σ（对数），一条概率流 ODE 轨迹；四个点各有一根箭头，全部指回 σ = ε 处的同一个起点</em></p>
+<p><strong>一句话</strong>：一致性函数把同一条 ODE 轨迹上的任何点映回同一个起点；学会它，一步就能从噪声到数据。</p>
+<h3 id="2026-11-24_2">第四步：边界条件和多步采样（2026-11-24）</h3>
+<p><strong>类比：站在源头上捞起的树叶，答案就是它自己。</strong> σ = ε（几乎没噪声）时，f 必须是恒等映射：<span class="arithmatex">\(f(x_\epsilon, \epsilon) = x_\epsilon\)</span>（边界条件，L136–L140）。一致性模型借用 EDM 的预处理（第 11 章）把它写进结构里（式 5，L155–L160；附录 L1666–L1672）：</p>
+<div class="arithmatex">\[f_\theta(x, \sigma) = c_{\text{skip}}(\sigma)\,x + c_{\text{out}}(\sigma)\,F_\theta(x, \sigma),\quad c_{\text{skip}} = \frac{\sigma_{\text{data}}^2}{(\sigma-\epsilon)^2 + \sigma_{\text{data}}^2},\quad c_{\text{out}} = \frac{\sigma_{\text{data}}(\sigma - \epsilon)}{\sqrt{\sigma_{\text{data}}^2 + \sigma^2}}\]</div>
+<p><strong>例子</strong>（代码，ε = 0.002，σ_data = 0.5）：</p>
+<table>
+<thead>
+<tr>
+<th>σ</th>
+<th>c_skip</th>
+<th>c_out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.002</td>
+<td>1.0000</td>
+<td>0.0000</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>0.5020</td>
+<td>0.3521</td>
+</tr>
+<tr>
+<td>80</td>
+<td>0.0000</td>
+<td>0.5000</td>
+</tr>
+</tbody>
+</table>
+<p>σ = ε 时 c_skip = 1、c_out = 0：不管网络 F 输出什么，f 都等于 x。和第 11 章 EDM 的系数几乎一样，只是把 σ 换成了 σ − ε。</p>
+<p><strong>多步采样</strong>（Algorithm 1，L195–L207）：一步出来的结果不够好时，可以再加噪到某个较小的 σ，再映回一次，反复几次：用多花几次调用换质量。代码里先一步映回、再加噪到 σ = 0.8 映回：均值 0.298、标准差 0.500（这个玩具里 f 是精确的，一步就已经对了）。</p>
+<p><strong>两种训法</strong>（L168–L180、Algorithm 2/3 L268）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>一致性蒸馏（CD）</th>
+<th>一致性训练（CT）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>要不要老师</td>
+<td>要一个预训练好的扩散模型，用它走一小步 ODE 得到轨迹上相邻的两点</td>
+<td>不要，直接用数据加两次不同大小的噪声近似</td>
+</tr>
+<tr>
+<td>目标</td>
+<td>让 f 在相邻两点上输出相同</td>
+<td>同左</td>
+</tr>
+</tbody>
+</table>
+<p>论文里一步生成在 CIFAR-10 上 FID 3.55、ImageNet 64×64 上 6.20（L32–L33）。</p>
+<p><strong>场景代码</strong>：diffusers 里 LCM（Latent Consistency Model，把一致性蒸馏用到 Stable Diffusion 上）的用法，4 步出图（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">from diffusers import LCMScheduler
+pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
+pipe.load_lora_weights(&quot;latent-consistency/lcm-lora-sdv1-5&quot;)       # 一致性蒸馏得到的 LoRA
+image = pipe(prompt, num_inference_steps=4, guidance_scale=1.0).images[0]   # 4 步
+</code></pre>
+<p><strong>一句话</strong>：边界条件 f(x, ε) = x 用 c_skip、c_out 写进结构；可以一步生成，也可以"映回 → 加噪 → 再映回"多走几步；有老师用 CD，没老师用 CT。</p>
+<h3 id="_2">动画演示：渐进蒸馏的步数减半，一致性函数把点映回起点</h3>
+<p><img alt="少步生成" src="../animations/17-few-step.gif" /></p>
+<p>可交互版：<a href="../animations/17-few-step.html">animations/17-few-step.html</a>（下拉切换"渐进蒸馏 / 一致性模型"；滑块调蒸馏轮数或轨迹上的 σ）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>渐进蒸馏：上一排是老师的步子，下一排是学生的步子；每一轮学生的一步对准老师两步的终点，步数 1024 → 512 → … → 4（第一步）；</li>
+<li>打开"直接用老师的 x̂"：学生的落点偏离老师的终点，偏差标成红线（第二步）；</li>
+<li>一致性模型：一条从 σ = 0.002 到 80 的轨迹，拖 σ，轨迹上的点被一根箭头映回起点，读数始终是 1.1000（第三步）；</li>
+<li>底部 c_skip、c_out 两根柱子随 σ 变化，σ = ε 时一满一空（第四步）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 渐进蒸馏）：从 512 步开始蒸馏，到 2 步要几轮？如果每轮训练的花费相同，从 512 到 2 和从 1024 到 4，哪个花费多？</p>
+<p><strong>题 2</strong>（第四步 多步采样）：多步采样里，第一次映回得到 x，下一步要加噪到 τ = 0.8（ε = 0.002）。加的噪声标准差是多少（保留 3 位）？如果把 τ 取成 80，这一步加噪以后再映回，相当于什么？</p>
+<p><strong>题 3</strong>（第四步 边界条件）：σ_data = 0.5、ε = 0.002，σ = 1 时 c_skip 和 c_out 各是多少（保留 3 位）？这时 f 的输出更依赖输入 x 还是网络 F？</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>徒弟一步学师傅两步，出师再当师傅，每轮步数减一半；<br />
+学生的目标是反推出来的：一步要落到两步的终点，不是照抄老师；<br />
+一致性函数：同一条轨迹任一点，都映回同一个源头，一步就从噪声到数据；<br />
+源头处必须是自己，c_skip 一 c_out 零；映回加噪再映回，有老师蒸馏没老师训练。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D36（渐进蒸馏：每轮减半、学生目标 x̃）、D37（一致性模型：自洽性、边界条件、CD 与 CT）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Progressive Distillation（Salimans &amp; Ho 2022）</td>
+<td>§3 Algorithm 2 L180–L250</td>
+<td>每轮减半、老师两步 DDIM、学生目标的反推</td>
+</tr>
+<tr>
+<td>Progressive Distillation</td>
+<td>§4 L253–L300</td>
+<td>为什么改用"猜 x"或"猜 v"的参数化：少步时猜 ε 不稳定；v ≡ α_t ε − σ_t x（L300，v-prediction 的出处）</td>
+</tr>
+<tr>
+<td>Progressive Distillation</td>
+<td>附录式 (42) L995–L1005</td>
+<td>x̃ 的推导</td>
+</tr>
+<tr>
+<td>★ Consistency Models（Song et al. 2023）</td>
+<td>§3 L118–L210</td>
+<td>定义、边界条件、两种参数化、多步采样</td>
+</tr>
+<tr>
+<td>★ Consistency Models</td>
+<td>§4–5 Algorithm 2/3 L230–L330</td>
+<td>CD 和 CT 的 loss、目标网络（EMA）、时间离散</td>
+</tr>
+<tr>
+<td>第 13 章 Rectified Flow</td>
+<td>reflow 与蒸馏</td>
+<td>另一条通往一步生成的路：先拉直，再一步走</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>x̃ 的推导</strong>：DDIM 一步 <span class="arithmatex">\(z_{t''} = \alpha_{t''}\hat x + \frac{\sigma_{t''}}{\sigma_t}(z_t - \alpha_t\hat x)\)</span>；令它等于老师的 <span class="arithmatex">\(z_{t''}\)</span>，解关于 <span class="arithmatex">\(\hat x\)</span> 的一次方程就得到 x̃。</li>
+<li><strong>一致性函数的存在</strong>：概率流 ODE 的解唯一（第 10 章），每个 <span class="arithmatex">\((x_t, t)\)</span> 唯一确定一条轨迹，也就唯一确定起点；所以 f 是一个确定的函数。反向 SDE 每次随机，同一点出发会到不同的起点，没有这样的 f。</li>
+<li><strong>高斯数据的精确 f</strong>：EDM 写法下 ODE 保持 <span class="arithmatex">\((x - M)/\sqrt{S^2 + \sigma^2}\)</span> 不变，所以 <span class="arithmatex">\(f(x, \sigma) = M + (x - M)\sqrt{S^2 + \epsilon^2}/\sqrt{S^2 + \sigma^2}\)</span>。</li>
+<li><strong>CD 的 loss</strong>：<span class="arithmatex">\(\mathbb E\,d\big(f_\theta(x_{t_{n+1}}, t_{n+1}),\ f_{\theta^-}(\hat x_{t_n}, t_n)\big)\)</span>，其中 <span class="arithmatex">\(\hat x_{t_n}\)</span> 是老师从 <span class="arithmatex">\(x_{t_{n+1}}\)</span> 用 ODE 走一小步，<span class="arithmatex">\(\theta^-\)</span> 是 θ 的滑动平均（目标网络），d 是某种距离（L2、LPIPS 等）。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>轮数 <span class="arithmatex">\(= \log_2(N_{\text{起点}}/N_{\text{终点}})\)</span></td>
+<td>渐进蒸馏要几轮</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tilde x = \frac{z_{t''} - (\sigma_{t''}/\sigma_t)z_t}{\alpha_{t''} - (\sigma_{t''}/\sigma_t)\alpha_t}\)</span></td>
+<td>学生的目标</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(f(x_t, t) = f(x_{t'}, t')\)</span></td>
+<td>自洽性</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(f_\theta = c_{\text{skip}}x + c_{\text{out}}F_\theta\)</span>，<span class="arithmatex">\(c_{\text{skip}}(\epsilon) = 1\)</span>，<span class="arithmatex">\(c_{\text{out}}(\epsilon) = 0\)</span></td>
+<td>边界条件写进结构</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch17_few_step.py</code>，配套测试 <code>tests/test_ch17.py</code>。用一维高斯数据，老师和一致性函数都有精确公式，不训练网络：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch17_few_step.py  
+uv run pytest tests/test_ch17.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 轮数</td>
+<td>log₂</td>
+<td><code>halvings(1024, 4)</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td>第一步 学生目标</td>
+<td>式 (42)</td>
+<td><code>distill_target(z, ab_t, ab_mid, ab_s)</code></td>
+<td>x̃ = [0.3221, 0.2578]</td>
+</tr>
+<tr>
+<td>第二步 一步 = 两步</td>
+<td>DDIM</td>
+<td><code>ddim(z, ab_t, ab_s, x_tilde)</code></td>
+<td>[0.7595, −1.0623]</td>
+</tr>
+<tr>
+<td>第三步 自洽性</td>
+<td>f</td>
+<td><code>consistency_fn(ode_point(x, s), s)</code></td>
+<td>都是 1.1000</td>
+</tr>
+<tr>
+<td>第四步 边界条件</td>
+<td>c_skip、c_out</td>
+<td><code>c_skip(EPS)</code>、<code>c_out(EPS)</code></td>
+<td>1、0</td>
+</tr>
+<tr>
+<td>第四步 采样</td>
+<td>Algorithm 1</td>
+<td><code>multistep(z, [80.0, 0.8], g)</code></td>
+<td>均值 0.298，标准差 0.500</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">z_mid = ddim(z, ab_t, ab_mid, x0_teacher(z, ab_t))        # 老师第一小步
+z2 = ddim(z_mid, ab_mid, ab_s, x0_teacher(z_mid, ab_mid)) # 老师第二小步
+r = math.sqrt(1 - ab_s) / math.sqrt(1 - ab_t)             # σ_s / σ_t
+x_tilde = (z2 - r * z) / (math.sqrt(ab_s) - r * math.sqrt(ab_t))   # 反推学生的目标
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>蒸馏用"猜原图"的写法</strong>：老师和学生输出的都是 x̂，不是 ε。渐进蒸馏论文专门讨论过：步数很少时猜 ε 会很不稳定（除以很小的 √ᾱ 放大误差，第 5 章第四步），所以改猜 x 或 v。</li>
+<li><strong>一致性模型的 σ 从 ε = 0.002 开始，不是 0</strong>：c_skip、c_out 都写成 σ − ε，保证在 σ = ε 处严格是恒等映射。</li>
+<li><strong>多步采样加噪用 <span class="arithmatex">\(\sqrt{\sigma^2 - \epsilon^2}\)</span></strong>：映回来的点已经带着 ε 那么多的噪声，所以只要再补足到 σ。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li><code>distill_target</code> 换成 t = 999 → 500 → 1 的大跨度，看"直接用老师的 x̂"差得更多还是更少。</li>
+<li>给 <code>consistency_fn</code> 的输出加一点误差（比如乘 1.05），再比较一步采样和多步采样的标准差，看多步能不能把误差修回来。</li>
+</ul><nav class="pager"><a href="16-dit-sd3.html">← 第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="18-video-action.html">第 18 章 · 换画布：视频扩散与动作扩散 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

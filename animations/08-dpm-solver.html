@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DPM-Solver</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 8 章 · 同样的网络调用次数，三种解法走到哪</h1>
+<p class="sub">配套讲义：<a href="../lessons/08-dpm-solver.html">第 8 章 · DPM-Solver：把采样当成解方程，10 次网络调用就够</a>。数据 N(1.5, 0.5²)，最好的去噪网络有精确公式。横轴 λ = ½ log SNR（从左往右是采样方向），纵轴 x；灰色曲线是从 x_T = 2.5 出发的精确轨迹。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="nfe">NFE</label><select id="nfe"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select><label for="mth">解法</label><select id="mth"><option value="0">DDIM</option><option value="1">DPM-Solver-2</option><option value="2">DPM-Solver++(2M)</option></select><label><input type="checkbox" id="tu"> 在 t 上均匀分步</label></div>
+<p class="note">看点：① DDIM：每一步一条折线，和精确曲线之间的缝就是误差；② DPM-Solver-2：每步先探到中点（小圆点）再走整步，NFE = 10 时第一步偏得厉害；③ DPM-Solver++(2M)：折线几乎贴着曲线；④ 勾选"t 均匀"：步子挤在 λ 的哪一头会变。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['nfe','mth','tu'],F=[[10,0,0],[10,1,0],[10,2,0],[20,0,0],[20,2,0],[50,1,0],[20,0,1]];
+const M=1.5,S=0.5,lam=a=>0.5*Math.log(a/(1-a)),abl=l=>1/(1+Math.exp(-2*l));
+function abt(t){t=Math.min(Math.max(t,1),1000);const lo=Math.floor(t),hi=Math.min(lo+1,1000),w=t-lo;return Math.exp((1-w)*Math.log(AB[lo-1])+w*Math.log(AB[hi-1]))}
+const eps=(x,a)=>Math.sqrt(1-a)*(x-Math.sqrt(a)*M)/(a*S*S+1-a),x0s=(x,a)=>(x-Math.sqrt(1-a)*eps(x,a))/Math.sqrt(a);
+const ex=(xT,aT,a)=>Math.sqrt(a)*M+(xT-Math.sqrt(aT)*M)/Math.sqrt(aT*S*S+1-aT)*Math.sqrt(a*S*S+1-a);
+const L0=lam(abt(1000)),L1=lam(abt(1));
+function grid(n,tu){const r=[];for(let i=0;i<=n;i++)r.push(tu?abt(1000-i*999/n):abl(L0+i*(L1-L0)/n));return r}
+function solve(nfe,mth,tu){const n=mth==1?nfe/2:nfe,g=grid(n,tu);let x=2.5,pts=[[lam(g[0]),x]],mids=[],dp=null,hp=null;
+ for(let i=0;i<n;i++){const a=g[i],b=g[i+1],h=lam(b)-lam(a);
+  if(mth==0)x=Math.sqrt(b/a)*x-Math.sqrt(1-b)*Math.expm1(h)*eps(x,a);
+  else if(mth==1){const am=abl(lam(a)+h/2),u=Math.sqrt(am/a)*x-Math.sqrt(1-am)*Math.expm1(h/2)*eps(x,a);mids.push([lam(am),u]);x=Math.sqrt(b/a)*x-Math.sqrt(1-b)*Math.expm1(h)*eps(u,am)}
+  else{const d=x0s(x,a),use=dp===null?d:(1+1/(2*hp/h))*d-1/(2*hp/h)*dp;x=Math.sqrt((1-b)/(1-a))*x-Math.sqrt(b)*Math.expm1(-h)*use;dp=d;hp=h}
+  pts.push([lam(b),x])}return{pts,mids}}
+function render(nfe,mth,tu){const {pts,mids}=solve(nfe,mth,tu),err=Math.abs(pts[pts.length-1][1]-ex(2.5,abt(1000),abt(1)));
+ cap(`${['DDIM','DPM-Solver-2','DPM-Solver++(2M)'][mth]}，NFE = ${nfe}${tu?'，t 均匀':''}：终点误差 ${err.toExponential(2)}`);
+ frame(40,45,600,280);const m=PM(40,45,600,280,[L0-0.2,L1+0.2],[-0.5,4]);
+ const ref=[];for(let i=0;i<=200;i++){const l=L0+i*(L1-L0)/200;ref.push(m(l,ex(2.5,abt(1000),abl(l))))}P(ref,'var(--muted)',3);
+ P(pts.map(p=>m(p[0],Math.max(Math.min(p[1],4),-0.5))),['var(--accent)','var(--warm)','var(--bad)'][mth],2);
+ pts.forEach(p=>{const q=m(p[0],Math.max(Math.min(p[1],4),-0.5));C(q[0],q[1],3,'var(--text)',.8)});
+ mids.forEach(p=>{const q=m(p[0],Math.max(Math.min(p[1],4),-0.5));C(q[0],q[1],3,'var(--purple)',.9)});
+ T('λ →（采样方向）',560,345,'middle','s');T('x',48,60,'start','s')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDM</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 11 章 · EDM：ρ 决定步子落在哪，Heun 比欧拉准</h1>
+<p class="sub">配套讲义：<a href="../lessons/11-edm.html">第 11 章 · EDM：把设计选择一项项拆开，各自选最好的</a>。数据 N(0.3, 0.5²)，最好的去噪器有精确公式。上方数轴（对数刻度）上的点是 N 个 σ；中间是从 σ = 80 走到 0 的一条轨迹（纵轴是标准化后的位置）；下方三根柱子是 σ 处的预处理系数。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="N">N</label><input type="range" id="N" min="5" max="36" step="1" value="18"><span id="Nv">18</span><label for="rho">ρ</label><input type="range" id="rho" min="1" max="9" step="1" value="7"><span id="rhov">7</span><label><input type="checkbox" id="h"> Heun 二阶</label><label for="ls">预处理看的 log₁₀σ</label><input type="range" id="ls" min="-2.7" max="1.9" step="0.1" value="-0.3"><span id="lsv">-0.3</span></div>
+<p class="note">看点：① ρ 越大，σ 点越往左（小噪声）挤；② 勾选 Heun：每步多一个"看终点"的小圆点，终点误差变小；③ ρ = 1 时步子几乎都在大 σ，Heun 也救不回来；④ 下面拖 σ：σ = 0.5 时 c_skip = 0.5，σ 很小靠跳连、很大靠网络。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['N','rho','h','ls'],F=[[18,7,0,-0.3],[18,7,1,-0.3],[18,1,1,-0.3],[18,3,1,-0.3],[36,7,1,-0.3],[18,7,1,-2.5],[18,7,1,1.6]];
+const M=0.3,S=0.5,SD=0.5;const D=(x,s)=>(S*S*x+s*s*M)/(S*S+s*s);
+function steps(N,r){const a=Math.pow(80,1/r),b=Math.pow(0.002,1/r),o=[];for(let i=0;i<N;i++)o.push(Math.pow(a+i/(N-1)*(b-a),r));o.push(0);return o}
+function render(N,rho,h,ls){const sg=steps(N,rho),x0=2*80;let x=x0,nfe=0,pts=[[80,x]],hp=[];
+ for(let i=0;i<N;i++){const s0=sg[i],s1=sg[i+1],d0=(x-D(x,s0))/s0;nfe++;let xn=x+(s1-s0)*d0;if(h&&s1>0){hp.push([s1,xn]);const d1=(xn-D(xn,s1))/s1;nfe++;xn=x+(s1-s0)*0.5*(d0+d1)}x=xn;pts.push([s1,x])}
+ const ex=M+(x0-M)*S/Math.sqrt(S*S+80*80),err=Math.abs(x-ex);
+ cap(`${h?'Heun':'欧拉'}，N = ${N}，ρ = ${rho}：NFE = ${nfe}，终点误差 ${err.toFixed(3)}`);
+ const lx=s=>60+(Math.log10(Math.max(s,0.002))+2.7)/4.6*560;L(60,60,620,60,'var(--line)',2);sg.slice(0,-1).forEach(s=>C(lx(s),60,4,'var(--purple)',.9));
+ [0.002,0.01,0.1,1,10,80].forEach(v=>T(String(v),lx(v),80,'middle','s'));
+ frame(60,95,560,150);const z=(s,v)=>(v-M)/Math.sqrt(S*S+s*s);const m=PM(60,95,560,150,[-2.7,1.95],[0,3]);
+ const ref=[];for(let i=0;i<=100;i++){const l=-2.7+4.65*i/100;ref.push(m(l,z(80,x0)))}P(ref,'var(--muted)',3);
+ P(pts.map(p=>m(Math.log10(Math.max(p[0],0.002)),Math.min(Math.max(z(p[0],p[1]),0),3))),'var(--warm)',2);
+ hp.forEach(p=>{const q=m(Math.log10(p[0]),Math.min(Math.max(z(p[0],p[1]),0),3));C(q[0],q[1],3,'var(--purple)',.9)});
+ const s=Math.pow(10,ls),cs=SD*SD/(s*s+SD*SD),co=s*SD/Math.sqrt(s*s+SD*SD),ci=1/Math.sqrt(s*s+SD*SD);
+ [[cs,'c_skip','var(--accent)'],[co,'c_out','var(--warm)'],[Math.min(ci/2,1),'c_in','var(--teal)']].forEach(([v,n,c],i)=>{R(230+i*140,345-v*70,70,v*70,c);T(`${n} = ${(n=='c_in'?ci:v).toFixed(3)}`,265+i*140,340-v*70,'middle','s')});
+ T(`σ = ${s.toPrecision(3)}`,60,300,'start','num')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

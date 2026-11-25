@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>前向加噪</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 3 章 · 前向加噪：一小步一小步，也能一步跳到第 t 步</h1>
+<p class="sub">配套讲义：<a href="../lessons/03-forward.html">第 3 章 · 前向加噪：一小步一小步，也能一步跳到第 t 步</a>。DDPM 线性表：β 从 1e-4 到 0.02，T = 1000。左边是螺旋点云在第 t 步的样子，右边两根柱子是 √ᾱ_t（原图还剩）和 √(1−ᾱ_t)（噪声占多少）。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="t">第几步 t</label><input type="range" id="t" min="0" max="1000" step="10" value="0"><span id="tv">0</span><label><input type="checkbox" id="sw"> 逐步加噪（不勾 = 闭式一跳）</label></div>
+<p class="note">看点：① t = 250 附近两根柱子差不多高，螺旋已经糊了；② 勾不勾"逐步"，点云看起来一样乱、一样散：两种走法到达同一个分布；③ 底部写着这一步的 β_t，最后一步也只有 0.02。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['t','sw'],F=[[0,0],[100,0],[250,0],[500,0],[1000,0],[250,1],[500,1]];
+const X0=spiral(260,5),E=noise(260,11);
+function stepwise(t){return memo('sw'+t,()=>{seed(17);let x=X0.map(p=>p.slice());for(let s=1;s<=t;s++){const b=BETA[s-1],c=Math.sqrt(1-b),d=Math.sqrt(b);x=x.map(p=>[c*p[0]+d*gauss(),c*p[1]+d*gauss()])}return x})}
+function render(t,sw){const a=abar(t),sa=Math.sqrt(a),sn=Math.sqrt(1-a);cap(`t = ${t}：原图还剩 √ᾱ = ${sa.toFixed(4)}，噪声 √(1−ᾱ) = ${sn.toFixed(4)}（${sw?'逐步加噪':'闭式一跳'}）`);
+ frame(30,45,300,290);const m=PM(30,45,300,290,[-3.2,3.2],[-3.1,3.1]);
+ const pts=sw?stepwise(t):X0.map((p,i)=>[sa*p[0]+sn*E[i][0],sa*p[1]+sn*E[i][1]]);
+ pts.forEach(p=>{const q=m(p[0],p[1]);if(q[0]>32&&q[0]<328&&q[1]>47&&q[1]<333)C(q[0],q[1],2.2,t<300?'var(--accent)':'var(--muted)',.75)});
+ const H=230;R(420,300-sa*H,70,sa*H,'var(--accent)');R(520,300-sn*H,70,sn*H,'var(--warm)');
+ T('√ᾱ 原图',455,322,'middle','s');T('√(1−ᾱ) 噪声',555,322,'middle','s');
+ T(sa.toFixed(3),455,294-sa*H,'middle','num');T(sn.toFixed(3),555,294-sn*H,'middle','num');
+ T(`β_t = ${t?BETA[t-1].toFixed(5):'—'}`,400,60,'start','num')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

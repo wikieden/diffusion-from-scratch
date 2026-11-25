@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">逐步加噪和闭式一步跳，到达同一个分布</text>
+<text x="16.0" y="250.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">上排每一格 = 一小步 √(1−β)·x + √β·ε；下面的弧线 = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε，只抽一个 ε。</text>
+<rect x="40.0" y="80.0" width="110.0" height="46.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="95.0" y="107.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">x₀</text>
+<rect x="190.0" y="80.0" width="110.0" height="46.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="245.0" y="107.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">x₁</text>
+<rect x="340.0" y="80.0" width="110.0" height="46.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="395.0" y="107.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">x₂</text>
+<rect x="520.0" y="80.0" width="110.0" height="46.0" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.4" opacity="1"/>
+<text x="575.0" y="107.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">…</text>
+<rect x="700.0" y="80.0" width="110.0" height="46.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="755.0" y="107.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">x_t</text>
+<line x1="150.0" y1="103.0" x2="190.0" y2="103.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="190.0,103.0 182.1,107.2 182.1,98.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="148.8" y="86.5" width="42.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="170.0" y="98.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#4b5563" text-anchor="middle" font-weight="normal">一小步</text>
+<line x1="300.0" y1="103.0" x2="340.0" y2="103.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="340.0,103.0 332.1,107.2 332.1,98.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="298.8" y="86.5" width="42.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="320.0" y="98.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#4b5563" text-anchor="middle" font-weight="normal">一小步</text>
+<line x1="450.0" y1="103.0" x2="520.0" y2="103.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="520.0,103.0 512.1,107.2 512.1,98.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="463.8" y="86.5" width="42.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="485.0" y="98.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#4b5563" text-anchor="middle" font-weight="normal">一小步</text>
+<line x1="630.0" y1="103.0" x2="700.0" y2="103.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="700.0,103.0 692.1,107.2 692.1,98.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="643.8" y="86.5" width="42.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="665.0" y="98.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#4b5563" text-anchor="middle" font-weight="normal">一小步</text>
+<path d="M 95 130 C 250 230, 600 230, 755 130" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+<line x1="740.0" y1="150.0" x2="755.0" y2="130.0" stroke="#ea580c" stroke-width="2.2"/>
+<polygon points="755.0,130.0 753.6,138.9 746.9,133.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="301.8" y="202.5" width="246.5" height="17.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="425.0" y="215.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#ea580c" text-anchor="middle" font-weight="normal">一步跳：x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε</text>
+</svg>

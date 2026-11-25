@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 13 章 · Rectified Flow 与 reflow：把弯路拉直，一步走到 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html" class="cur"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="13-rectified-flow-reflow">第 13 章 · Rectified Flow 与 reflow：把弯路拉直，一步走到</h1><div class="run"><a class="btn" href="../animations/13-rectified-flow.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch13_rectified_flow.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch13_rectified_flow.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch13_rectified_flow.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：flow matching 训练时每一对都是直线（第 12 章），为什么学出来的轨迹是弯的、1 步走不到？怎么把它拉直？扩散和 flow 到底是不是两回事？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/12-flow-matching.html">第 12 章 Flow Matching</a> · 下一章：<a href="../lessons/14-guidance.html">第 14 章 引导</a><br />
+对应原文：Rectified Flow <code>transformer-deep-dive/materials/text/papers/rectified-flow-2209.03003.txt</code> L95–L133、非交叉 L174–L183、Algorithm 1 reflow L223、Figure 3 L273–L284、直线的定义 L288–L293、式 (3) straightness L299–L307；Stochastic Interpolants <code>materials/text/papers/stochastic-interpolants-2303.08797.txt</code> 式 (1.1) L172–L186；SD3 <code>transformer-deep-dive/materials/text/papers/sd3-rectified-flow-transformers-2403.03206.txt</code> 式 (2)–(6) L93–L119<br />
+本章缩写：RF = Rectified Flow（整流 / 流：rectify 是"拉直、矫正"）；k-rectified flow = 第 k 次拉直以后的流（1-rectified 就是第 12 章直接训练出来的那个）；reflow = 用当前的流生成配对，再训练一遍；S(Z) = straightness（直度：路径离直线有多远，0 表示完全直）；coupling = 配对（噪声和数据怎么一一对应）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-24">第一步：直线会相交，流不会：交叉处只能取平均，路就弯了（2026-11-24）</h3>
+<p><strong>类比：两辆车在十字路口相遇，交通规则要求同一个路口同一时刻只能有一个方向。</strong> 训练时噪声和数据是<strong>随便配对</strong>的，两条直线在中间很可能相交。可网络学的是一个 ODE（每个位置、每个时刻只有一个速度），ODE 的轨迹不能交叉（第 10 章第三步）。</p>
+<p><strong>Rectified Flow 的说法</strong>（L174–L183）：轨迹在交叉点被"改接"了：两条路各自在交叉点拐弯，换走对方的后半段，以此避免交叉，同时保持每一刻的分布不变。</p>
+<p><strong>例子</strong>（编的两对）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>起点（噪声）</th>
+<th>终点（数据）</th>
+<th>t = 0.5 时的位置</th>
+<th>速度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 线</td>
+<td>[−1, 0]</td>
+<td>[1, 1]</td>
+<td>[0, 0.5]</td>
+<td>[2, 1]</td>
+</tr>
+<tr>
+<td>B 线</td>
+<td>[−1, 1]</td>
+<td>[1, 0]</td>
+<td>[0, 0.5]</td>
+<td>[2, −1]</td>
+</tr>
+</tbody>
+</table>
+<p>同一个点、同一个时刻，两个速度。网络只能给平均 [2, 0]：两条线都在这里被掰成"先往中间、再各回各的"的弯路。</p>
+<p><img alt="两条直线相交，学出来的流在交点处拐弯" src="../figures/13-rectified-flow-crossing.png" />
+<em>图 13-1 · 虚线是训练时的两条直线，实线是网络学到的流：在交点附近拐弯，不交叉</em></p>
+<p><strong>一句话</strong>：随便配对的直线会相交，而 ODE 的轨迹不能交叉；网络在交叉处只能取平均速度，学出来的路是弯的。</p>
+<h3 id="s2026-11-24">第二步：弯曲程度 S：路离直线有多远（2026-11-24）</h3>
+<p><strong>类比：开车时方向盘打了多少。</strong> 走直线时方向盘不动，速度一直是"终点 − 起点"；路越弯，速度偏离"终点 − 起点"越多。</p>
+<p><strong>公式</strong>（式 3，L299–L307）：</p>
+<div class="arithmatex">\[S(Z) = \int_0^1\mathbb E\big\|(Z_1 - Z_0) - \dot Z_t\big\|^2\,dt\]</div>
+<p><span class="arithmatex">\(Z_0\)</span>、<span class="arithmatex">\(Z_1\)</span> 是一条轨迹的起点和终点，<span class="arithmatex">\(\dot Z_t\)</span> 是轨迹上每一刻的速度。S = 0 表示完全直（L305）。完全直的流有个巨大好处：欧拉法<strong>一步</strong> <span class="arithmatex">\(Z_1 = Z_0 + v(Z_0, 0)\)</span> 就精确到达终点（L288–L293）。</p>
+<p><strong>例子</strong>（代码：第 12 章训练好的模型，从 2000 个噪声点出发走 100 步，量 S）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>S</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1-rectified flow（第 12 章的模型）</td>
+<td>0.6567</td>
+</tr>
+</tbody>
+</table>
+<p>不算小：路是明显弯的，所以 1 步只能走到 0.384（和纯噪声差不多）。</p>
+<p><strong>一句话</strong>：S 量的是"速度偏离终点减起点"有多少；S = 0 就是直线，一步欧拉就能精确到达。</p>
+<h3 id="reflow2026-11-24">第三步：reflow：用自己生成的配对再训一遍（2026-11-24）</h3>
+<p><strong>类比：先让每个学生按导航走一遍，记下"从哪出发、到了哪"；第二次直接按这些起终点连直线教。</strong> 第一次训练时噪声和数据随便配，直线会交叉；用训好的流从每个噪声点 Z₀ 走到它自己的终点 Z₁，这些 (Z₀, Z₁) 配对<strong>不会交叉</strong>（它们是同一个 ODE 的起终点）。用这些配对再做一次第 12 章的训练，学出来的路就直了。</p>
+<p><strong>Rectified Flow Algorithm 1</strong>（L223）：<span class="arithmatex">\(Z^{k+1} = \text{RectFlow}\big((Z_0^k, Z_1^k)\big)\)</span>，从 <span class="arithmatex">\((X_0, X_1)\)</span> 开始。每做一次叫一次 reflow，得到 k+1-rectified flow。论文证明每次 reflow 都让 S 下降，同时不增加运输代价（L28、L186–L200、L307）。</p>
+<p><strong>例子</strong>（代码：用 1-rectified flow 生成 20000 对 (噪声, 终点)，再训一个同样的网络）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>S</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1-rectified</td>
+<td>0.6567</td>
+</tr>
+<tr>
+<td>2-rectified（reflow 一次）</td>
+<td><strong>0.0021</strong></td>
+</tr>
+</tbody>
+</table>
+<p>弯曲程度降了约 300 倍。</p>
+<p><strong>一句话</strong>：reflow = 用当前的流生成不交叉的 (起点, 终点) 配对，再按直线训练一遍；每做一次路更直。</p>
+<h3 id="2026-11-24_1">第四步：拉直以后，一步也能走对（2026-11-24）</h3>
+<p><strong>例子</strong>（代码：离螺旋的平均距离）：</p>
+<table>
+<thead>
+<tr>
+<th>步数</th>
+<th>1-rectified</th>
+<th>2-rectified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>0.015</td>
+<td>0.020</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0.084</td>
+<td>0.022</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.203</td>
+<td>0.025</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td>0.384</td>
+<td><strong>0.032</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="步数 vs 质量：reflow 前后" src="../figures/13-rectified-flow-steps.png" />
+<em>图 13-2 · 1-rectified（蓝）步数一少就变差；2-rectified（橙）从 100 步到 1 步几乎持平</em></p>
+<ul>
+<li>2-rectified 一步就到 0.032，比 1-rectified 走 5 步（0.084）还好；Rectified Flow 论文在图片上看到同样的现象（L98–L100、L118：一步欧拉就能出高质量结果）；</li>
+<li>代价：100 步时 2-rectified 略差（0.020 vs 0.015）。reflow 的配对是第一个模型生成的，第一个模型的误差会被继承；另外还要多花一次生成配对和一次训练的成本。</li>
+<li>第 17 章的蒸馏、一致性模型走的是同一个方向：让少步数也能生成。</li>
+</ul>
+<p><strong>一句话</strong>：reflow 一次就能让 1 步生成接近多步的质量；代价是继承了上一个模型的误差，还要多训一次。</p>
+<h3 id="flow-2026-11-24">第五步：flow 和扩散是同一族：速度、噪声、原图可以互相换（2026-11-24）</h3>
+<p><strong>类比：同一个地点，可以说"离 A 多远"，也可以说"离 B 多远"，知道一个就能算另一个。</strong> 在直线路径 <span class="arithmatex">\(x_t = (1-t)\cdot\text{噪声} + t\cdot\text{数据}\)</span> 上，知道了速度 v = 数据 − 噪声，就能解出两端：</p>
+<div class="arithmatex">\[\text{噪声} = x_t - t\,v,\qquad \text{数据} = x_t + (1-t)\,v\]</div>
+<p><strong>例子</strong>：<span class="arithmatex">\(x_t = [0.5, -0.2]\)</span>，<span class="arithmatex">\(v = [1.0, 0.4]\)</span>，t = 0.25：噪声 = [0.25, −0.3]，数据 = [1.25, 0.1]；核对 0.75 × [0.25, −0.3] + 0.25 × [1.25, 0.1] = [0.5, −0.2]。</p>
+<p>所以"猜速度"、"猜噪声 ε"（第 4 章）、"猜原图 x̂₀"（第 5 章）、"猜 score"（第 9 章）只是同一个网络的不同输出方式，可以互相换算。SD3 把扩散和 flow 都写成 <span class="arithmatex">\(z_t = a_t x_0 + b_t\varepsilon\)</span>（式 2，L93），只是 <span class="arithmatex">\(a_t\)</span>、<span class="arithmatex">\(b_t\)</span> 不同：DDPM 是 <span class="arithmatex">\((\sqrt{\bar\alpha}, \sqrt{1-\bar\alpha})\)</span>，rectified flow 是 <span class="arithmatex">\((1-t, t)\)</span>。Stochastic Interpolants 更一般：<span class="arithmatex">\(x_t = (1-t)x_0 + t x_1 + \sqrt{2t(1-t)}\,z\)</span>（式 1.1，L178），在直线上再加一点随机性，同一条插值既能配 ODE 也能配 SDE（L183–L186）。</p>
+<p><strong>场景代码</strong>：SD3 用的 flow matching 采样器，就是本章的欧拉法（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">from diffusers import StableDiffusion3Pipeline, FlowMatchEulerDiscreteScheduler
+pipe = StableDiffusion3Pipeline.from_pretrained(&quot;stabilityai/stable-diffusion-3-medium-diffusers&quot;)
+print(type(pipe.scheduler).__name__)        # FlowMatchEulerDiscreteScheduler：沿速度走欧拉步
+image = pipe(prompt, num_inference_steps=28).images[0]
+</code></pre>
+<p><strong>一句话</strong>：速度、噪声、原图、score 能互相换算；扩散和 flow 都是 <span class="arithmatex">\(z_t = a_t x_0 + b_t\varepsilon\)</span>，只是系数不同。</p>
+<h3 id="reflow">动画演示：reflow 前后的轨迹</h3>
+<p><img alt="Rectified Flow 与 reflow" src="../animations/13-rectified-flow.gif" /></p>
+<p>可交互版：<a href="../animations/13-rectified-flow.html">animations/13-rectified-flow.html</a>（下拉选 1-rectified / 2-rectified；滑块调步数）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>选 1-rectified：从左边噪声到右边螺旋的轨迹是弯的，右上角显示 S（第二步）；</li>
+<li>选 2-rectified：同样的起点，轨迹几乎是直线，S 接近 0（第三步）；</li>
+<li>把步数调到 1：1-rectified 的一步落点偏得厉害，2-rectified 基本落在螺旋上（第四步的表）；</li>
+<li>下方小图是第一步的两条相交直线，以及网络学到的拐弯路线。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 交叉）：两对 (噪声, 数据)：A 从 [0, 0] 到 [2, 2]，B 从 [0, 2] 到 [2, 0]。它们在哪个 t、哪个位置相交？网络在那一点只能给什么速度？</p>
+<p><strong>题 2</strong>（第三步 reflow）：reflow 用的配对 (Z₀, Z₁) 为什么一定不交叉？如果用第 12 章那样"随便配对"的数据再训一遍（不是 reflow），S 会下降吗？</p>
+<p><strong>题 3</strong>（第五步 换算）：直线路径上 t = 0.6，x_t = [0.2, 0.8]，网络猜的速度 v = [−1.0, 0.5]。算网络心里的噪声和数据。</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>随便配对线会交，流不交叉只能平均，路就弯了；<br />
+直度 S 量速度偏离终点减起点，零就是直线一步到；<br />
+reflow 用自己走出的起终点再训，配对不交叉，路越拉越直；<br />
+速度噪声原图能互换，扩散和 flow 都是 a 乘 x 加 b 乘 ε。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D28（直度 S 的定义、reflow 做了什么）、D29（速度、噪声、数据的换算；扩散与 flow 的统一写法）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Rectified Flow（Liu et al. 2022）</td>
+<td>§1 L95–L133；Figure 2 L125–L128</td>
+<td>为什么要直、reflow 的直观图（交叉 → 改接 → 再拉直）</td>
+</tr>
+<tr>
+<td>★ Rectified Flow</td>
+<td>§2 L150–L230</td>
+<td>训练目标式 (1)、非交叉性质、Algorithm 1（含 reflow 和蒸馏两个可选步骤）</td>
+</tr>
+<tr>
+<td>Rectified Flow</td>
+<td>§2.3 L273–L307</td>
+<td>straightness 的定义式 (3)、递归 reflow 让 S 趋于 0</td>
+</tr>
+<tr>
+<td>Rectified Flow</td>
+<td>§3 定理</td>
+<td>运输代价不增加（对任何凸代价）</td>
+</tr>
+<tr>
+<td>Stochastic Interpolants（Albergo et al. 2023）</td>
+<td>§1 式 (1.1) L170–L190</td>
+<td>更一般的插值：直线 + 随机项；ODE 与 SDE 共用一条插值</td>
+</tr>
+<tr>
+<td>★ SD3（Esser et al. 2024）</td>
+<td>§2 式 (2)–(6) L90–L120</td>
+<td>扩散和 flow 统一写成 <span class="arithmatex">\(z_t = a_t x_0 + b_t\varepsilon\)</span>；第 16 章接着读</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>非交叉</strong>：ODE <span class="arithmatex">\(dZ_t = v(Z_t, t)dt\)</span> 的解存在且唯一，两条轨迹在同一时刻经过同一点，之后必然完全重合；所以不同轨迹不会交叉（L174–L177）。</li>
+<li><strong>为什么 reflow 的配对能学成直线</strong>：如果配对 (Z₀, Z₁) 来自同一个 ODE，按它们连的直线在中间不会出现"同一点两个速度"的冲突（冲突越少，平均以后越接近每条线自己的速度），网络学到的流就接近直线。实际上不是完全不冲突（直线和原来的弯路不一样），所以要多做几次才趋于 0。</li>
+<li><strong>直的流满足 Burgers 方程</strong>：速度沿轨迹不变 ⇔ <span class="arithmatex">\(\partial_t v + (\nabla v)v = 0\)</span>（L295–L298）。这不容易直接学，所以论文用 reflow 迭代去逼近。</li>
+<li><strong>统一写法</strong>：<span class="arithmatex">\(z_t = a_t x_0 + b_t\varepsilon\)</span> 下，速度 <span class="arithmatex">\(v = \dot a_t x_0 + \dot b_t\varepsilon\)</span>；知道 v 和 <span class="arithmatex">\(z_t\)</span> 就能解出 <span class="arithmatex">\(x_0\)</span> 和 ε（两个方程两个未知数）。本章的直线是 <span class="arithmatex">\(a = 1-t\)</span>、<span class="arithmatex">\(b = t\)</span> 的特例。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(S(Z) = \int_0^1\mathbb E\|(Z_1 - Z_0) - \dot Z_t\|^2dt\)</span></td>
+<td>直度</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(Z^{k+1} = \text{RectFlow}((Z_0^k, Z_1^k))\)</span></td>
+<td>reflow</td>
+</tr>
+<tr>
+<td>噪声 <span class="arithmatex">\(= x_t - t v\)</span>，数据 <span class="arithmatex">\(= x_t + (1-t)v\)</span></td>
+<td>直线路径上的换算</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z_t = a_t x_0 + b_t\varepsilon\)</span></td>
+<td>扩散与 flow 的统一写法</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch13_rectified_flow.py</code>，配套测试 <code>tests/test_ch13.py</code>。要训练两个模型（第 12 章的 1-rectified + reflow 一次），CPU 上约 30 秒：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch13_rectified_flow.py  
+uv run pytest tests/test_ch13.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 交叉</td>
+<td>同点两速度</td>
+<td><code>crossing_example()</code></td>
+<td>都在 [0, 0.5]，速度 [2, 1] / [2, −1]</td>
+</tr>
+<tr>
+<td>第二步 直度</td>
+<td>式 (3)</td>
+<td><code>straightness(trained_flow())</code></td>
+<td>0.6567</td>
+</tr>
+<tr>
+<td>第三步 reflow</td>
+<td>Algorithm 1</td>
+<td><code>make_pairs(...)</code> + <code>train_flow(pairs=...)</code></td>
+<td>S = 0.0021</td>
+</tr>
+<tr>
+<td>第四步 少步数</td>
+<td>欧拉</td>
+<td><code>euler_sample(flow2, 1)</code></td>
+<td>0.032（reflow 前 0.384）</td>
+</tr>
+<tr>
+<td>第五步 换算</td>
+<td>两端</td>
+<td><code>eps_v_from_flow(x_t, v, t)</code></td>
+<td>[0.25, −0.3] / [1.25, 0.1]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">x0 = torch.randn(n, 2, generator=...)                 # 抽噪声
+x1 = euler_sample(model, 100, x0=x0)                  # 用当前的流走到终点：这一对不交叉
+flow2 = train_flow(pairs=(x0, x1))                    # 用配好的对再训一遍（训练代码和第 12 章完全一样）
+# straightness：沿轨迹每一刻量 ‖(终点 − 起点) − v‖²，再对时间平均
+total += ((x_end - x_start - v) ** 2).sum(1).mean() / n_steps
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>reflow 不改训练代码，只改数据</strong>：<code>train_flow(pairs=...)</code> 里唯一的区别是 x₀、x₁ 从配好的对里成对抽，而不是各抽各的。</li>
+<li><strong>配对要用足够多的步数生成</strong>：<code>make_pairs</code> 用 100 步欧拉。如果用很少的步数生成配对，终点本身就不准，reflow 会把这个误差学进去。</li>
+<li><strong>S 也要靠走一遍来量</strong>：<code>straightness</code> 先用 100 步走完整条轨迹，再沿途问网络速度；轨迹越弯，沿途速度和"终点 − 起点"差得越多。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>再做一次 reflow（用 <code>reflowed()</code> 的模型生成配对，训出 3-rectified），看 S 和 1 步的距离还能降多少。</li>
+<li><code>make_pairs(model, n_steps=5)</code>：用 5 步生成配对再 reflow，100 步时的质量会不会变差？</li>
+</ul><nav class="pager"><a href="12-flow-matching.html">← 第 12 章 · Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="14-guidance.html">第 14 章 · 引导：让生成&quot;更像你要的那一类&quot; →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

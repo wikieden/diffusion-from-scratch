@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 2 章 · VAE：把图压成一团雾，再从雾里还原 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html" class="cur"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="2-vae">第 2 章 · VAE：把图压成一团雾，再从雾里还原</h1><div class="run"><a class="btn" href="../animations/02-vae.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch02_vae.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch02_vae.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch02_vae.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：Stable Diffusion、GR00T 2 都先用一个 VAE 把图压小，再在压小的空间里做扩散。VAE 是什么？它比普通的"压缩再还原"多做了什么，才能拿来生成新图？<br />
+讲解日期：2026-11-18 · 上一章：<a href="../lessons/01-ink-in-water.html">第 1 章 墨水倒放</a> · 下一章：<a href="../lessons/03-forward.html">第 3 章 前向加噪</a><br />
+对应原文：Luo 2022 <code>materials/text/papers/luo-understanding-diffusion-unified-2208.11970.txt</code> "Evidence Lower Bound" L85–L200、"Variational Autoencoders" L202–L275、HVAE 与扩散的关系 L277–L358、L1405；LDM <code>transformer-deep-dive/materials/text/papers/latent-diffusion-2112.10752.txt</code> §3.1 L185–L190、附录 L1468–L1482<br />
+本章缩写：VAE = Variational AutoEncoder（变分 / 自编码器：auto"自己"+ encoder"编码器"，训练目标是还原自己；"变分"指在一族分布里挑最好的那个）；z = latent（潜变量：压缩后那几个数，"藏在背后"的意思）；μ（mu，读"缪"）= 均值 mean；σ（sigma，读"西格玛"）= 标准差 standard deviation；ε（epsilon，读"艾普西隆"）= 一个标准正态随机数；<span class="arithmatex">\(\mathcal N\)</span> = Normal（正态 / 高斯分布）；KL = Kullback–Leibler divergence（库尔贝克–莱布勒散度，两位作者的姓；量两个分布差多远）；ELBO = Evidence Lower BOund（证据 / 下界：evidence 指 log p(x)）；φ（phi，读"斐"）= 编码器的参数；θ（theta，读"西塔"）= 解码器的参数；LDM = Latent Diffusion Model（潜空间 / 扩散 / 模型，Stable Diffusion 的论文）；HVAE = Hierarchical VAE（分层 VAE）；MSE = Mean Squared Error（均方误差）；logvar = log variance（方差取对数）；PyTorch（Python + torch：深度学习框架）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-18">第一步：自编码器：先压缩，再还原（2026-11-18）</h3>
+<p><strong>类比：电话里描述一幅画。</strong> 你看着一幅画，在电话里只能说几句话（压缩）；对方照你的描述画回来（还原）。对方画得越像，说明你那几句话抓住了要点。</p>
+<ul>
+<li>说话的人 = <strong>编码器</strong>（encoder）：把图 x 变成很短的 z；</li>
+<li>画画的人 = <strong>解码器</strong>（decoder）：把 z 变回图 <span class="arithmatex">\(\hat x\)</span>（x 上面戴帽子，读"x hat"，意思是"还原出来的 x"）；</li>
+<li>训练目标：<span class="arithmatex">\(\hat x\)</span> 和 x 越像越好。最常用的量法是<strong>对位相减、平方、加起来</strong>：</li>
+</ul>
+<div class="arithmatex">\[\text{重建误差} = \sum_i (x_i - \hat x_i)^2\]</div>
+<p><strong>例子</strong>：沿用第 1 章"一张图只有 2 个数"的玩具版。编码器把 2 个数压成 1 个数，解码器再变回 2 个。权重是编的：</p>
+<ul>
+<li>编码：<span class="arithmatex">\(z = 0.6\,x_1 + 0.8\,x_2\)</span>；解码：<span class="arithmatex">\(\hat x = z \times [0.6,\ 0.8]\)</span>。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>图 x</th>
+<th>编码 z</th>
+<th>还原 <span class="arithmatex">\(\hat x\)</span></th>
+<th>重建误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[3, 4]</td>
+<td>0.6×3 + 0.8×4 = 5.0</td>
+<td>[3.0, 4.0]</td>
+<td>0</td>
+</tr>
+<tr>
+<td>[1, 0]</td>
+<td>0.6×1 + 0 = 0.6</td>
+<td>[0.36, 0.48]</td>
+<td>0.64² + 0.48² = 0.64</td>
+</tr>
+</tbody>
+</table>
+<p>2 个数压成 1 个，总会丢一些东西：[3, 4] 正好在解码器那条线上，没丢；[1, 0] 丢了不少。真正的模型压的是 12288 个数，z 也有几千个数，丢得少得多。</p>
+<p><strong>拿来生成行不行？</strong> 想要一张新图，最自然的想法是随手编一个 z，交给解码器。问题是：训练时解码器只见过 z = 5.0、z = 0.6 这些<strong>训练图编出来的点</strong>。真正的解码器是神经网络，只在见过的点附近被教过；随手编的 z 落在这些点之间的空地上，画出来的东西从来没人检查过，常常是一团乱码。z 空间里到处是"洞"。</p>
+<p><strong>一句话</strong>：自编码器 = 压缩成 z 再还原，能压缩，但 z 之间有洞，随手编一个 z 生成不出像样的图。</p>
+<h4 id="2026-11-19">补充讲解（2026-11-19 应要求细讲）</h4>
+<p><strong>① 为什么要压缩</strong>：12288 个数里大部分是重复的（相邻像素几乎同色、背景一大片白），一张猫图用"橘猫、趴着、在左边、白背景"几句话就能描述。Stable Diffusion 把 512×512×3 = 786432 个数压成 64×64×4 = 16384 个数，约小 48 倍，扩散在小空间里做，又快又省。</p>
+<p><strong>② 数字一步一步算</strong>：[3, 4] 编码 0.6×3 = 1.8，0.8×4 = 3.2，相加 z = 5.0；解码 5.0×0.6 = 3.0，5.0×0.8 = 4.0；误差 (3−3)² + (4−4)² = 0。[1, 0] 编码 z = 0.6；解码 [0.36, 0.48]；误差 (1−0.36)² + (0−0.48)² = 0.4096 + 0.2304 = 0.64。先平方再相加，是因为差有正有负，直接加会抵消；平方后全是正数，差得越多罚得越重。</p>
+<p><strong>③ 训练在做什么</strong>：1 万张图都过一遍"编码 → 解码"，一点点调编码器、解码器里的数字（这里的 0.6、0.8），让总重建误差越来越小。</p>
+<p><strong>④ "洞"是什么：一张只标了几个城市的地图。</strong> 每张训练图在 z 里占一个点（城市），解码器只在城市附近被教过，城市之间是荒地。例：猫 → z = 1，狗 → z = 5，车 → z = 9。</p>
+<table>
+<thead>
+<tr>
+<th>挑的 z</th>
+<th>落在哪</th>
+<th>解码器画出什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>正好是"猫"</td>
+<td>训练图本身，不是新图</td>
+</tr>
+<tr>
+<td>3</td>
+<td>猫和狗之间的空地</td>
+<td>常见结果是把两张图像素叠在一起（黑 0 和白 255 叠成灰 127），整张图成了半透明重影，既不是猫也不是狗</td>
+</tr>
+<tr>
+<td>20</td>
+<td>远离所有城市</td>
+<td>没见过的地方，一团乱码</td>
+</tr>
+</tbody>
+</table>
+<p>还有一个问题：普通自编码器只要求还原得像，对 z 落在哪<strong>没有任何约束</strong>，训练图的 z 可能是 1、5、9，也可能是 −300、0.02、4700，<strong>连该在哪个范围里挑 z 都不知道</strong>。</p>
+<p>所以拿来生成有两个毛病：① 不知道去哪挑 z；② 挑到空地（洞）上画不出。第二步的 VAE 正是补这两个：每张图占一片区域（填洞），所有区域挤到 0 附近（知道去哪挑）。</p>
+<h3 id="vae-2026-11-18">第二步：VAE 的改动：每张图编成一团雾，不是一个点（2026-11-18）</h3>
+<p><strong>类比：画图时手会抖。</strong> 编码器不再说"这张图就在 z = 5.0"，而是说"这张图在 5.0 <strong>附近</strong>，大概差 0.5"。解码器每次拿到的 z 都在 5.0 周围抖一抖，所以它被迫学会：<strong>5.0 附近一小片区域</strong>都要画成这张图。每张图占的不再是一个点，而是一团雾；雾和雾挤在一起，洞就被填上了。</p>
+<p><strong>公式</strong>（Luo 式 20，L236）：</p>
+<div class="arithmatex">\[q_\phi(z \mid x) = \mathcal N\!\big(z;\ \mu_\phi(x),\ \sigma_\phi(x)^2\big)\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>读法</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(q_\phi(z \mid x)\)</span></td>
+<td>"q phi，给定 x 时 z 的分布"</td>
+<td>编码器：看到图 x，给出 z 的一团雾（不是一个数）</td>
+</tr>
+<tr>
+<td>竖线 <span class="arithmatex">\(\mid\)</span></td>
+<td>"给定"</td>
+<td>左边是要说的东西，右边是已知条件</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathcal N(z;\ \mu, \sigma^2)\)</span></td>
+<td>"均值 μ、方差 σ² 的正态分布"</td>
+<td>一座钟形的山：山顶在 μ，σ 越大山越宽</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mu_\phi(x)\)</span>、<span class="arithmatex">\(\sigma_\phi(x)\)</span></td>
+<td>"缪 phi of x""西格玛 phi of x"</td>
+<td>编码器网络（参数 φ）对每张图输出两个数：雾的中心、雾的宽窄</td>
+</tr>
+</tbody>
+</table>
+<p><strong>例子</strong>：编码器对 [3, 4] 输出 μ = 5.0、σ = 0.5。正态分布有一条好记的规律：大约 95% 的样本落在 <strong>μ ± 2σ</strong> 以内。所以这张图的 z 大约落在 5.0 − 1.0 = <strong>4.0</strong> 到 5.0 + 1.0 = <strong>6.0</strong> 之间。</p>
+<p><img alt="VAE 的结构：编码器输出 μ、σ，重参数化抽 z，解码器还原" src="../figures/02-vae-arch.png" />
+<em>图 2-1 · 图 x → 编码器 → (μ, σ) → z = μ + σε → 解码器 → x̂；虚线框是 loss 的两项（重建、KL）</em></p>
+<p><strong>一句话</strong>：VAE 的编码器输出 μ 和 σ 两个数，把每张图编成一团以 μ 为中心、宽约 ±2σ 的雾。</p>
+<h3 id="loss-2026-11-18">第三步：loss 有两项：还原得像 + 雾要往标准位置靠（2026-11-18）</h3>
+<p>只有第二步还不够。编码器很会偷懒：只要把 σ 缩到 0.0001，雾又变回一个点；再把各张图的 μ 推得远远的，彼此不挡道，还原就最容易。洞又回来了。</p>
+<p>所以 loss 加第二项：<strong>每团雾都要往"标准位置"靠</strong>。标准位置是标准正态分布 <span class="arithmatex">\(\mathcal N(0, 1)\)</span>：中心在 0、宽度 σ = 1。这一项用 KL 散度量"这团雾离标准位置多远"。</p>
+<p><strong>公式</strong>（Luo 式 19，L216–L218；训练时最小化它的相反数）：</p>
+<div class="arithmatex">\[\text{loss} = \underbrace{\text{重建误差}}_{\text{还原得像}} + \underbrace{D_{KL}\big(q_\phi(z\mid x)\ \|\ \mathcal N(0,1)\big)}_{\text{雾往标准位置靠}}\]</div>
+<p>z 是 1 个数时，KL 这一项有现成的算式（推导见附录"数学原理"）：</p>
+<div class="arithmatex">\[D_{KL} = \tfrac12\left(\mu^2 + \sigma^2 - 1 - \ln \sigma^2\right)\]</div>
+<p>读法："KL 等于二分之一乘以：μ 的平方，加 σ 的平方，减 1，减 σ 平方的自然对数"。<span class="arithmatex">\(\ln\)</span> 是以 e 为底的对数（第 1 章说过的 e ≈ 2.718）。</p>
+<p><strong>例子</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>这团雾</th>
+<th>μ²</th>
+<th>σ²</th>
+<th>−1 − ln σ²</th>
+<th>KL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>μ = 0，σ = 1（正好在标准位置）</td>
+<td>0</td>
+<td>1</td>
+<td>−1 − 0 = −1</td>
+<td>½ × 0 = <strong>0</strong></td>
+</tr>
+<tr>
+<td>μ = 2，σ = 1（中心跑远了）</td>
+<td>4</td>
+<td>1</td>
+<td>−1</td>
+<td>½ × 4 = <strong>2</strong></td>
+</tr>
+<tr>
+<td>μ = 0，σ = 0.1（缩成一个点）</td>
+<td>0</td>
+<td>0.01</td>
+<td>−1 + 4.61 = 3.61</td>
+<td>½ × 3.62 ≈ <strong>1.81</strong></td>
+</tr>
+<tr>
+<td>μ = 5，σ = 0.5（第二步的例子）</td>
+<td>25</td>
+<td>0.25</td>
+<td>−1 + 1.39 = 0.39</td>
+<td>½ × 25.64 ≈ <strong>12.82</strong></td>
+</tr>
+</tbody>
+</table>
+<p>两种偷懒都要罚分：<strong>中心跑远</strong>（μ² 变大）罚，<strong>缩成一个点</strong>（σ 越小，−ln σ² 越大）也罚。</p>
+<p><img alt="四团雾的 KL：中心跑远、缩成一点都要罚分" src="../figures/02-vae-kl.png" />
+<em>图 2-2 · 横条是第三步表里四团雾的 KL 值，分成 μ² 那部分和 σ 那部分（σ² − 1 − ln σ²）</em></p>
+<p><strong>两项在拔河</strong>：重建项想让雾窄、彼此离得远（好区分）；KL 项想让雾都挤到 0 附近、宽度为 1（好生成）。训练的结果是两边妥协：雾挤在 0 附近、彼此有重叠，但重叠得不多，还原时还分得清。</p>
+<p><strong>这个 loss 叫什么</strong>：两项加起来取负号，就是论文里的 <strong>ELBO</strong>（Luo L102："a lower bound of the evidence"）。evidence 指 <span class="arithmatex">\(\log p(x)\)</span>：模型认为这张真实图出现的可能性有多大，越大越好，但直接算不出来。ELBO 永远不超过它，所以把 ELBO 往上推，就是在把 <span class="arithmatex">\(\log p(x)\)</span> 往上推。为什么是下界，见附录"数学原理"。第 3 章起的 DDPM 用的也是 ELBO，只是拆成了 1000 份。</p>
+<p><strong>一句话</strong>：VAE 的 loss = 重建误差 + KL；KL = ½(μ² + σ² − 1 − ln σ²)，中心跑远和缩成一点都要罚。</p>
+<h3 id="2026-11-18_1">第四步：重参数化：把"随机"挪到外面（2026-11-18）</h3>
+<p>训练时每次都要从雾里<strong>抽</strong>一个 z 交给解码器。麻烦在于：神经网络是靠"往哪个方向挪一点 loss 会变小"（梯度）来学的，而"抽一个随机数"这个动作本身没法问"μ 挪一点，抽出来的数会怎么变"。</p>
+<p><strong>类比：先掷一个标准骰子，再换算。</strong> 不直接从"中心 5.0、宽 0.5 的雾"里抽，而是：</p>
+<ol>
+<li>先从<strong>标准</strong>雾 <span class="arithmatex">\(\mathcal N(0, 1)\)</span> 里抽一个 ε，这一步和网络无关；</li>
+<li>再按 μ、σ 换算：放大 σ 倍，挪到 μ。</li>
+</ol>
+<p><strong>公式</strong>（Luo L257、L266）：</p>
+<div class="arithmatex">\[z = \mu + \sigma \cdot \varepsilon,\qquad \varepsilon \sim \mathcal N(0, 1)\]</div>
+<p>读法："z 等于缪加西格玛乘艾普西隆，艾普西隆服从标准正态"。<span class="arithmatex">\(\sim\)</span> 读"服从"或"从……里抽"。</p>
+<p><strong>例子</strong>：μ = 5.0，σ = 0.5，这次抽到 ε = −1.2：</p>
+<div class="arithmatex">\[z = 5.0 + 0.5 \times (-1.2) = 4.4\]</div>
+<p>现在 z 是 μ、σ 的普通算式，随机性全在 ε 里。μ 每多 1，z 就多 1；σ 每多 1，z 就多 ε = −1.2。这两个"每多 1 变多少"（导数）都能算出来，网络就能学了：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>z 对它的导数</th>
+<th>这次的值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>μ</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>σ</td>
+<td>ε</td>
+<td>−1.2</td>
+</tr>
+</tbody>
+</table>
+<p>LDM 训练扩散时取 z 的写法一模一样（L1481："z = Eµ(x) + Eσ(x)·ε"）。</p>
+<p><strong>一句话</strong>：重参数化 z = μ + σε，随机数 ε 从外面送进来，z 就成了 μ、σ 的普通算式，能算梯度。</p>
+<h3 id="vae-2026-11-18_1">第五步：VAE 和扩散模型的两层关系（2026-11-18）</h3>
+<p><strong>① 生成新图</strong>：训练好以后，扔掉编码器，从标准雾 <span class="arithmatex">\(\mathcal N(0, 1)\)</span> 里随手抽一个 z，交给解码器（Luo L271–L272）。因为训练时每团雾都被 KL 拉到了标准位置附近，随手抽的 z 几乎总落在某团雾里，不会掉进洞。</p>
+<p><strong>② 扩散模型的"压缩器"</strong>：Stable Diffusion（LDM）先训一个 VAE，把 512 × 512 的图压成小得多的 z，扩散的加噪、去噪全在 z 上做，最后再用解码器还原（<a href="https://wikieden.github.io/beyond-transformer/lessons/49-latent-diffusion-flow.html">《超越 Transformer》第 49 章</a>讲这一层）。它的 KL 权重只给 <strong>约 <span class="arithmatex">\(10^{-6}\)</span></strong>（L1473），比还原项小得多：LDM 要的是"还原得清楚"，KL 只是轻轻拉一下，防止 z 的数值大小乱飘（L185–L188："a slight KL-penalty towards a standard normal"）。GR00T 2 用的 Wan VAE 也是这个身份（<a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">GR00T 2 第 2 章</a>）。</p>
+<p><strong>③ 扩散模型本身就是很多层 VAE</strong>：把第 1 章的 <span class="arithmatex">\(x_1, x_2, \ldots, x_T\)</span> 都当成 z，扩散模型就是一层叠一层的 VAE（分层 VAE，HVAE）。区别有一处关键：<strong>编码器不用学</strong>，每一层都固定是"乘一个数再加一点高斯噪声"（Luo L355–L358："the structure of the encoder at each timestep t is not learned; it is fixed as a linear Gaussian model"）。这正好就是第 1 章说的"加噪不用学，去噪要学"。</p>
+<p><strong>一句话</strong>：VAE 训练好后从 N(0, 1) 抽 z 就能生成；在扩散里它要么当压缩器（KL 只轻轻拉），要么扩散本身就是编码器固定成"加噪"的多层 VAE。</p>
+<h3 id="z">动画演示：雾从一个点散开，挤到标准位置；重参数化抽一个 z</h3>
+<p><img alt="VAE：把图编成一团雾" src="../animations/02-vae.gif" /></p>
+<p>可交互版：<a href="../animations/02-vae.html">animations/02-vae.html</a>（要能拖滑块，需要用本地服务打开，见 <a href="../animations/index.html">animations/README.md</a>"跑起来看"；滑块拖的是 KL 项的权重，0 = 普通自编码器，1 = VAE）。</p>
+<p>一条横线就是 z 轴（只有 1 个数），三种颜色是三张训练图；灰色虚线是标准位置 <span class="arithmatex">\(\mathcal N(0, 1)\)</span>。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>开头：KL 权重为 0，就是普通自编码器。三张图编成三根细针，离得很远；从标准雾里随手抽的 z（下方的点）大多落在针之间的空地上，标成"洞"（第一步）；</li>
+<li>KL 权重慢慢加大：三根针变宽成三团雾，往 0 挪，彼此开始重叠；右上角是每团雾的 KL 值（第三步的公式），和"随手抽的 z 掉进洞里的比例"，两个都在变小（第二、三步）；</li>
+<li>最后一段：挑一团雾演示重参数化。先在标准雾里抽 ε，再乘 σ、加 μ，箭头落到 z（第四步）；</li>
+<li>自己拖滑块：权重越大，雾越靠拢、越宽，洞越少；但雾重叠得太多，解码器就分不清是哪张图了，这就是两项在拔河。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 自编码器）：普通自编码器能把图压缩再还原，为什么不能直接拿来生成新图？用"洞"说一说。</p>
+<p><strong>题 2</strong>（第二步 一团雾）：编码器对某张图输出 μ = 3、σ = 0.2。这张图的 z 大约落在哪个范围里（用 μ ± 2σ）？</p>
+<p><strong>题 3</strong>（第三步 两项 loss）：
+（a）用 KL 的算式，算 μ = 1、σ = 1 时的 KL。
+（b）如果 loss 里只有重建误差、没有 KL 项，编码器会把 σ 往什么方向调？为什么这样就没法生成了？</p>
+<p><strong>题 4</strong>（第四步 重参数化）：μ = 2，σ = 0.5，这次抽到 ε = 0.4。z 等于多少？z 对 σ 的导数是多少？</p>
+<p><strong>题 5</strong>（第五步 和扩散的关系）：扩散模型可以看成"很多层的 VAE"。它和本章的 VAE 最大的区别在哪一部分？这和第 1 章哪句话是同一件事？</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>压成 z 再还原，随手编 z 会掉洞；<br />
+一张图编一团雾，中心 μ、宽 σ，落在 μ 加减两 σ；<br />
+loss 两项在拔河：还原要像，雾往标准位置靠，跑远缩点都罚分；<br />
+z 等于 μ 加 σ 乘 ε，随机挪到外面，梯度才算得出；<br />
+扩散是多层 VAE，编码器固定成加噪，不用学。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D02（VAE 的 loss 两项）、D03（KL 的算式）、D04（重参数化）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。<br />
+Luo 2022 在本专题 <code>diffusion-models/materials/text/papers/</code>；LDM 在 <code>transformer-deep-dive/materials/text/papers/</code>；行号就是指文本版。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Luo 2022，Understanding Diffusion Models: A Unified Perspective</td>
+<td>"Evidence Lower Bound" L85–L200（式 1–16）</td>
+<td>ELBO 的两种推导：Jensen 不等式一行推出下界；另一种推导说清"差的那一块正好是 KL"，所以把 ELBO 往上推 = 让编码器逼近真实的后验</td>
+</tr>
+<tr>
+<td>★ Luo 2022</td>
+<td>"Variational Autoencoders" L202–L275（式 17–22）</td>
+<td>本章主线原文：ELBO 拆成重建项和先验匹配项（L216–L218）；编码器取对角高斯、先验取标准正态（L236–L237）；重参数化（L253–L268）；训练完从 p(z) 抽样生成（L271）</td>
+</tr>
+<tr>
+<td>★ Luo 2022</td>
+<td>"Hierarchical Variational Autoencoders" L277–L358；Closing L1403–L1406</td>
+<td>把 VAE 一层层叠起来就是 HVAE；三条假设一加（编码器固定成线性高斯等），就变成扩散模型。第 3 章起接着读</td>
+</tr>
+<tr>
+<td>LDM（Rombach et al. 2022）</td>
+<td>§3.1 L176–L190；附录 G L1468–L1482</td>
+<td>Stable Diffusion 的 VAE：下采样倍数 f；KL-reg 只给 ~<span class="arithmatex">\(10^{-6}\)</span> 的权重；训练扩散时 z = Eμ(x) + Eσ(x)·ε；按分量标准差缩放 z（L398）</td>
+</tr>
+<tr>
+<td>Kingma &amp; Welling 2013，Auto-Encoding Variational Bayes</td>
+<td>全文（本地没有文本版；Luo 参考文献 [1]）</td>
+<td>VAE 的出处；附录 B 给出两个高斯之间 KL 的闭式</td>
+</tr>
+<tr>
+<td>VAE 在机器人模型里的用法</td>
+<td><a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">GR00T 2 第 2 章</a> 第一步、第四步；Cosmos 3 · VAE 用在哪</td>
+<td>视频 VAE 把 224 × 320 压 8 倍或 16 倍；VAE 的 encoder、decoder 在训练和推理时各用在哪</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>为什么 ELBO 是下界</strong>（Luo 式 15，L167）：<span class="arithmatex">\(\log p(x) = \text{ELBO} + D_{KL}\big(q_\phi(z\mid x)\ \|\ p(z\mid x)\big)\)</span>。KL 永远 ≥ 0，所以 ELBO ≤ <span class="arithmatex">\(\log p(x)\)</span>。左边和 φ 无关，所以把 ELBO 往上推多少，右边那个 KL（编码器离"真实答案" <span class="arithmatex">\(p(z\mid x)\)</span> 有多远）就往下降多少。</li>
+<li><strong>KL 散度</strong>：<span class="arithmatex">\(D_{KL}(q\|p) = \mathbb E_{q}\big[\ln q(z) - \ln p(z)\big]\)</span>，量"用 p 代替 q 差多远"。两个分布一样时为 0，其余时候都 &gt; 0；不对称，<span class="arithmatex">\(D_{KL}(q\|p) \ne D_{KL}(p\|q)\)</span>。</li>
+<li><strong>两个一维高斯的 KL</strong>：把 <span class="arithmatex">\(q = \mathcal N(\mu, \sigma^2)\)</span>、<span class="arithmatex">\(p = \mathcal N(0, 1)\)</span> 代进上式。<span class="arithmatex">\(\ln q - \ln p = -\ln\sigma - \frac{(z-\mu)^2}{2\sigma^2} + \frac{z^2}{2}\)</span>，对 q 取平均时用到 <span class="arithmatex">\(\mathbb E[(z-\mu)^2] = \sigma^2\)</span> 和 <span class="arithmatex">\(\mathbb E[z^2] = \mu^2 + \sigma^2\)</span>，得到 <span class="arithmatex">\(\tfrac12(\mu^2 + \sigma^2 - 1 - \ln\sigma^2)\)</span>。z 有 d 个数、各自独立时，d 个一维 KL 直接相加。</li>
+<li><strong>重建误差 ≈ −log p(x|z)</strong>：如果解码器输出的是"以 <span class="arithmatex">\(\hat x\)</span> 为中心、方差固定的高斯"，<span class="arithmatex">\(-\log p_\theta(x\mid z)\)</span> 就等于 <span class="arithmatex">\(\sum_i (x_i - \hat x_i)^2\)</span> 乘一个常数，再加一个常数。所以"平方误差"就是 ELBO 第一项的具体写法。</li>
+<li><strong>重参数化为什么能算梯度</strong>：<span class="arithmatex">\(z = \mu + \sigma\varepsilon\)</span> 里，ε 和参数无关，<span class="arithmatex">\(\partial z/\partial\mu = 1\)</span>，<span class="arithmatex">\(\partial z/\partial\sigma = \varepsilon\)</span>；loss 对 μ、σ 的梯度按链式法则一路传回编码器。</li>
+<li><strong>μ ± 2σ 覆盖约 95%</strong>：正态分布的"68–95–99.7"规律，±1σ 约 68%，±2σ 约 95%，±3σ 约 99.7%。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\text{重建误差} = \sum_i (x_i - \hat x_i)^2\)</span></td>
+<td>还原得像不像</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(q_\phi(z\mid x) = \mathcal N(\mu_\phi(x), \sigma_\phi(x)^2)\)</span></td>
+<td>编码器：一张图编成一团雾</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p(z) = \mathcal N(0, 1)\)</span></td>
+<td>标准位置（先验）</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{loss} = \text{重建误差} + D_{KL}(q_\phi(z\mid x)\,\|\,\mathcal N(0,1))\)</span></td>
+<td>VAE 的 loss = −ELBO</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(D_{KL} = \tfrac12(\mu^2 + \sigma^2 - 1 - \ln\sigma^2)\)</span></td>
+<td>一维高斯到标准正态的 KL</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z = \mu + \sigma\varepsilon\)</span>，<span class="arithmatex">\(\varepsilon \sim \mathcal N(0,1)\)</span></td>
+<td>重参数化</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\log p(x) = \text{ELBO} + D_{KL}(q\,\|\,p(z\mid x)) \ge \text{ELBO}\)</span></td>
+<td>ELBO 是下界</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>PyTorch（Py = Python，torch = 火炬：最常用的深度学习框架）。代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch02_vae.py</code>，配套测试 <code>tests/test_ch02.py</code>。Mac 上直接能跑，不需要 GPU：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch02_vae.py      # 一步一步打印  
+uv run pytest tests/test_ch02.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 压缩再还原</td>
+<td><span class="arithmatex">\(z = w\cdot x\)</span>，<span class="arithmatex">\(\hat x = z\,w\)</span></td>
+<td><code>z = x @ w</code>；<code>x_hat = z * w</code></td>
+<td>[3, 4] → 5.0 → [3.0, 4.0]；[1, 0] → 0.6 → [0.36, 0.48]</td>
+</tr>
+<tr>
+<td>第一步 重建误差</td>
+<td><span class="arithmatex">\(\sum (x_i - \hat x_i)^2\)</span></td>
+<td><code>F.mse_loss(x_hat, x, reduction="sum")</code></td>
+<td>0 和 0.64</td>
+</tr>
+<tr>
+<td>第二步 一团雾</td>
+<td>μ ± 2σ</td>
+<td><code>Normal(5.0, 0.5)</code>；抽 10000 个数数比例</td>
+<td>落在 [4.0, 6.0] 里的约 95%</td>
+</tr>
+<tr>
+<td>第三步 KL</td>
+<td><span class="arithmatex">\(\tfrac12(\mu^2+\sigma^2-1-\ln\sigma^2)\)</span></td>
+<td>手写一行；<code>kl_divergence(Normal(mu, s), Normal(0, 1))</code></td>
+<td>0、2、1.81、12.82，两种写法一致</td>
+</tr>
+<tr>
+<td>第四步 重参数化</td>
+<td><span class="arithmatex">\(z = \mu + \sigma\varepsilon\)</span></td>
+<td><code>z = mu + sigma * eps</code>；<code>z.backward()</code></td>
+<td>z = 4.4；<code>mu.grad</code> = 1，<code>sigma.grad</code> = −1.2</td>
+</tr>
+<tr>
+<td>第四步 抽样能不能求导</td>
+<td>—</td>
+<td><code>Normal(mu, s).sample()</code> vs <code>.rsample()</code></td>
+<td><code>sample()</code> 的结果没有 <code>grad_fn</code>，<code>rsample()</code> 有</td>
+</tr>
+<tr>
+<td>第三、四步 合在一起</td>
+<td>loss = 重建 + KL</td>
+<td><code>TinyVAE</code> 里 <code>encode → reparameterize → decode</code></td>
+<td>一次前向打印两项 loss</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">mu = torch.tensor(5.0, requires_grad=True)     # 雾的中心（训练时由编码器算出来）
+sigma = torch.tensor(0.5, requires_grad=True)  # 雾的宽窄
+eps = torch.tensor(-1.2)                       # 从 N(0, 1) 抽的随机数，和参数无关
+z = mu + sigma * eps                           # 重参数化：z = 4.4
+z.backward()                                   # 问：μ、σ 各挪一点，z 怎么变
+mu.grad, sigma.grad                            # (1.0, -1.2)
+
+kl = 0.5 * (mu**2 + sigma**2 - 1 - torch.log(sigma**2))   # 12.82
+kl_divergence(Normal(mu, sigma), Normal(0.0, 1.0))         # 同一个数
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>编码器一般输出 log σ²，不直接输出 σ</strong>：σ 必须是正数，网络直接输出可能是负的。输出 <code>logvar = log σ²</code>（可以是任何数），用的时候再 <code>sigma = torch.exp(0.5 * logvar)</code>。KL 也跟着写成 <code>0.5 * (mu**2 + logvar.exp() - 1 - logvar)</code>，少一次 log。</li>
+<li><strong><code>sample()</code> 和 <code>rsample()</code> 不一样</strong>：<code>torch.distributions.Normal(mu, sigma).sample()</code> 抽出来的数和 μ、σ 断开了，梯度传不回去；<code>rsample()</code>（r = reparameterized，重参数化的）内部就是 <code>mu + sigma * eps</code>，能传梯度。VAE 训练要用 <code>rsample()</code>。</li>
+<li><strong>两项 loss 的大小要对齐</strong>：<code>F.mse_loss</code> 默认 <code>reduction="mean"</code>，是"平均每个数的误差"；KL 通常按"每张图所有 z 加起来"算。一个平均、一个求和，KL 会被相对放大很多倍。代码里两项都按"每张图求和"，再对一批图取平均。LDM 那种"KL 只给 <span class="arithmatex">\(10^{-6}\)</span>"，也是乘在这种求和后的 KL 上。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>KL_CASES</code> 里加一个 μ = 0、σ = 3 的雾，看 KL 是多少：雾太宽也会被罚吗？</li>
+<li><code>TinyVAE</code> 的 <code>beta</code>（KL 权重）从 1 改成 0，再跑一次前向，看两项 loss 各是多少。</li>
+</ul><nav class="pager"><a href="01-ink-in-water.html">← 第 1 章 · 墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="03-forward.html">第 3 章 · 前向加噪：一小步一小步，也能一步跳到第 t 步 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

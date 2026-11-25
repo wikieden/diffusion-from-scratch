@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>墨水滴进水里，再倒放</title><link rel="stylesheet" href="anim.css">
+<style>svg text.big{font-size:15px}svg text.cap{font-size:15px;font-weight:500}</style></head>
+<body><main>
+<h1>第 1 章 · 墨水滴进水里，再倒放</h1>
+<p class="sub">配套讲义：<a href="../lessons/01-ink-in-water.html">第 1 章 · 墨水滴进水里，再倒放：扩散模型的核心想法</a>。每个点是一张"只有 2 个数的图"，600 张图排成一条螺旋（= 见过的猫）。每步加的噪声按 DDPM 的设置：共 1000 步，每步噪声从 0.0001 涨到 0.02。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 450"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="tt">自己拖：第几步 t（0 = 原图，1000 = 纯雪花）</label><input type="range" id="tt" min="0" max="1000" value="0"><span id="ttv">0</span></div>
+<p class="note">看点：① 正着放，前 50 步螺旋还看得清，100 步左右圈和圈糊到一起，之后越来越圆，到 1000 步只剩一团雪花；② 右边两根柱子：原图还剩多少、噪声占多少；③ 倒着放就是要训练网络去做的事。动画里是"录像倒带"，每个点回到自己原来的位置；真正的模型从新的雪花出发，走到螺旋上新的位置。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+const T=1000,N=600;
+const abar=[1];{let a=1;for(let t=1;t<=T;t++){const b=1e-4+(0.02-1e-4)*(t-1)/(T-1);a*=1-b;abar.push(a)}}
+const TS=[0,10,25,50,75,100,150,200,300,500,700,1000];
+const FR=[...TS.map(t=>({t,dir:1})),{t:1000,dir:0},...TS.slice().reverse().slice(1).map(t=>({t,dir:-1}))];
+let X0=[],EPS=[],k=0,custom=null;
+function makeData(){
+  X0=[];EPS=[];
+  for(let i=0;i<N;i++){
+    const th=1.5*Math.PI+3*Math.PI*rnd(), r=th/(4.5*Math.PI)*1.9;
+    X0.push([r*Math.cos(th)+0.04*gauss(), r*Math.sin(th)+0.04*gauss()]);
+    EPS.push([gauss(),gauss()]);
+  }
+}
+const CX=225,CY=235,S=56;
+function draw(){
+  clear(sv);
+  const f=custom!==null?{t:custom,dir:2}:FR[k], t=f.t;
+  const a=Math.sqrt(abar[t]), s=Math.sqrt(1-abar[t]);
+  const cap=f.dir===1?(t===0?'起点：600 张"图"排成一条螺旋（= 见过的猫）':`正着放（加噪，不用学）：第 ${t} 步`)
+    :f.dir===0?'第 1000 步：一团纯雪花，看不出原来是螺旋'
+    :f.dir===-1?(t===0?'倒放完成：雪花又聚回螺旋':`倒着放（去噪，要学）：第 ${t} 步`)
+    :`拖到第 ${t} 步`;
+  txt(cap,{x:340,y:24,'text-anchor':'middle',class:'cap'},sv);
+  el('rect',{x:CX-200,y:CY-195,width:400,height:390,rx:8,fill:'none',stroke:'var(--line)'},sv);
+  el('line',{x1:CX-200,y1:CY,x2:CX+200,y2:CY,stroke:'var(--line)'},sv);
+  el('line',{x1:CX,y1:CY-195,x2:CX,y2:CY+195,stroke:'var(--line)'},sv);
+  const col=f.dir===-1?'var(--teal)':'var(--accent)';
+  for(let i=0;i<N;i++){
+    const x=a*X0[i][0]+s*EPS[i][0], y=a*X0[i][1]+s*EPS[i][1];
+    const px=CX+x*S, py=CY-y*S;
+    if(px<CX-198||px>CX+198||py<CY-193||py>CY+193)continue;
+    el('circle',{cx:px,cy:py,r:2.3,fill:col,opacity:.7},sv);
+  }
+  // 右侧：两根柱子
+  const bx=470,base=330,H=220;
+  txt('这一步的点里',{x:bx+70,y:76,'text-anchor':'middle',class:'big'},sv);
+  [[a,'原图还剩','var(--teal)'],[s,'噪声占','var(--warm)']].forEach(([v,l,c],j)=>{
+    const x=bx+10+j*80;
+    el('rect',{x,y:base-H,width:50,height:H,rx:4,fill:'none',stroke:'var(--line)'},sv);
+    el('rect',{x,y:base-v*H,width:50,height:Math.max(v*H,1),rx:4,fill:c},sv);
+    txt(l,{x:x+25,y:base+20,'text-anchor':'middle'},sv);
+    txt(Math.round(v*100)+'%',{x:x+25,y:base-v*H-6,'text-anchor':'middle',class:'m'},sv);
+  });
+  // 时间轴
+  const tx0=450,tx1=660,ty=400;
+  el('line',{x1:tx0,y1:ty,x2:tx1,y2:ty,stroke:'var(--line)','stroke-width':3},sv);
+  const px=tx0+(tx1-tx0)*t/T;
+  el('circle',{cx:px,cy:ty,r:6,fill:col},sv);
+  txt('0 原图',{x:tx0,y:ty+20,'text-anchor':'start',class:'m'},sv);
+  txt('1000 雪花',{x:tx1,y:ty+20,'text-anchor':'end',class:'m'},sv);
+  const dl=f.dir===-1?'← 倒着放：要学':f.dir===2?'':'正着放：不用学 →';
+  if(dl){const d=txt(dl,{x:(tx0+tx1)/2,y:ty-14,'text-anchor':'middle',class:'m'},sv);d.style.fill=col}
+  $('tt').value=t;$('ttv').textContent=t;
+}
+function reset(sd){seed(sd);makeData();k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;k=0;draw();return true}if(k>=FR.length-1)return false;k++;draw();return true}
+$('tt').oninput=e=>{ANIM.stop();custom=+e.target.value;draw()};
+setupPlayer({captureSeed:3,reset,next},900);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

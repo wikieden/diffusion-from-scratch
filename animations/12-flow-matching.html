@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow Matching</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 12 章 · 配对、连线、取平均</h1>
+<p class="sub">配套讲义：<a href="../lessons/12-flow-matching.html">第 12 章 · Flow Matching：噪声和数据之间连一条直线，网络学速度</a>。这里的速度场用对 160 个螺旋点精确求平均的"理想"流（不用训练）：v(x, t) = 所有经过这里的直线速度的平均。左边一团是噪声（t = 0），螺旋是数据（t = 1）。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="t">t</label><input type="range" id="t" min="0" max="1" step="0.1" value="0.5"><span id="tv">0.5</span><label for="n">生成步数</label><select id="n"><option value="20">20</option><option value="5">5</option><option value="1">1</option></select><label><input type="checkbox" id="ln"> 显示配对直线</label></div>
+<p class="note">看点：① 勾选配对直线：每对一条灰线，小点沿线匀速走；② t = 0.5 时中间很多线交叉，箭头是那里的平均速度；③ 取消直线、播放生成：点按平均速度走，轨迹是弯的；④ 1 步：一步走直线，落点全挤在中间，偏离螺旋。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['t','n','ln'],F=[[0,20,1],[0.5,20,1],[1,20,1],[0.5,20,0],[1,20,0],[1,5,0],[1,1,0]];
+const DATA=spiral(160,5),Z=noise(60,21).map(p=>[p[0]*0.8,p[1]*0.8]),PAIR=spiral(60,22);
+function vel(x,t){if(t>0.999)t=0.999;let ws=0,vx=0,vy=0,best=-1e9;const v=2*(1-t)**2;const lg=DATA.map(d=>{const dx=x[0]-t*d[0],dy=x[1]-t*d[1];return-(dx*dx+dy*dy)/v});for(const l of lg)if(l>best)best=l;DATA.forEach((d,i)=>{const w=Math.exp(lg[i]-best);ws+=w;vx+=w*(d[0]-x[0]);vy+=w*(d[1]-x[1])});return[vx/ws/(1-t),vy/ws/(1-t)]}
+function gen(n){return memo('g'+n,()=>Z.map(z=>{let x=z.slice();const p=[x.slice()];for(let i=0;i<n;i++){const v=vel(x,i/n);x=[x[0]+v[0]/n,x[1]+v[1]/n];p.push(x.slice())}return p}))}
+function render(t,n,ln){const m=CL(PM(30,40,620,290,[-2.6,2.6],[-1.9,1.9]),30,40,620,290);frame(30,40,620,290);
+ DATA.forEach(p=>{const q=m(p[0],p[1]);C(q[0],q[1],1.5,'var(--line)',1)});
+ if(ln){cap(`配对直线：x_t = (1 − t)·x₀ + t·x₁，t = ${t}`);Z.forEach((z,i)=>{const a=m(z[0],z[1]),b=m(PAIR[i][0],PAIR[i][1]);L(a[0],a[1],b[0],b[1],'var(--line)',1);const c=m((1-t)*z[0]+t*PAIR[i][0],(1-t)*z[1]+t*PAIR[i][1]);C(c[0],c[1],3,'var(--accent)',.9)});
+  if(t>0&&t<1)for(let gx=-1.5;gx<=1.5;gx+=0.75)for(let gy=-1;gy<=1;gy+=0.5){const v=vel([gx,gy],t),a=m(gx,gy);AR(a[0],a[1],a[0]+v[0]*12,a[1]-v[1]*12,'var(--warm)',1.4)}}
+ else{const g=gen(n),k=Math.round(t*n);cap(`生成：${n} 步欧拉，走到 t = ${(k/n).toFixed(2)}`);g.forEach(p=>{P(p.slice(0,k+1).map(q=>m(q[0],q[1])),'var(--warm)',1.2);const q=m(p[k][0],p[k][1]);C(q[0],q[1],3,'var(--accent)',.9)})}}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">U-Net：左边下采样、右边上采样，横线是跳连</text>
+<text x="16.0" y="320.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">小 U-Net 每一层的形状（通道 × 高 × 宽）。t 的嵌入（橙色小方块）加到每个残差块里。</text>
+<rect x="40.0" y="50.0" width="200.0" height="40.0" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="140.0" y="73.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">输入 3×32×32</text>
+<rect x="80.0" y="110.0" width="200.0" height="40.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="180.0" y="133.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">下 1 32×32×32</text>
+<rect x="150.0" y="170.0" width="200.0" height="40.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="250.0" y="193.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">下 2 64×16×16</text>
+<rect x="340.0" y="230.0" width="200.0" height="40.0" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="440.0" y="253.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">中间 64×8×8</text>
+<rect x="530.0" y="170.0" width="200.0" height="40.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="630.0" y="193.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">上 2 32×16×16</text>
+<rect x="600.0" y="110.0" width="200.0" height="40.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="700.0" y="133.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">上 1 32×32×32</text>
+<rect x="640.0" y="50.0" width="200.0" height="40.0" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="740.0" y="73.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">输出 3×32×32</text>
+<line x1="153.3" y1="90.0" x2="166.7" y2="110.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="166.7,110.0 158.7,105.7 165.8,101.0" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="203.3" y1="150.0" x2="226.7" y2="170.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="226.7,170.0 217.9,168.0 223.4,161.6" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="313.3" y1="210.0" x2="376.7" y2="230.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="376.7,230.0 367.8,231.6 370.4,223.6" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="503.3" y1="230.0" x2="566.7" y2="210.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="566.7,210.0 560.4,216.4 557.8,208.4" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="653.3" y1="170.0" x2="676.7" y2="150.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="676.7,150.0 673.4,158.4 667.9,152.0" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="713.3" y1="110.0" x2="726.7" y2="90.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="726.7,90.0 725.8,99.0 718.7,94.3" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="280.0" y1="130.0" x2="600.0" y2="130.0" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="350.0" y1="190.0" x2="530.0" y2="190.0" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="371.2" y="119.5" width="157.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="450.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#16a34a" text-anchor="middle" font-weight="normal">跳连：拼到同尺寸的上采样层</text>
+<rect x="266.0" y="104.0" width="12.0" height="12.0" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<rect x="336.0" y="164.0" width="12.0" height="12.0" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<rect x="526.0" y="224.0" width="12.0" height="12.0" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<rect x="716.0" y="164.0" width="12.0" height="12.0" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<rect x="786.0" y="104.0" width="12.0" height="12.0" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+</svg>

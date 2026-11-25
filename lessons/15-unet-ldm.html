@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 15 章 · U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html" class="cur"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="15-u-net">第 15 章 · U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</h1><div class="run"><a class="btn" href="../animations/15-unet-ldm.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch15_unet_ldm.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch15_unet_ldm.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch15_unet_ldm.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：前面的玩具网络只是几层全连接。真正去噪一张图片的网络长什么样？t 和文字条件怎么接进去？Stable Diffusion 为什么不在像素上做扩散，而是先用 VAE 压小？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/14-guidance.html">第 14 章 引导</a> · 下一章：<a href="../lessons/16-dit-sd3.html">第 16 章 DiT 与 SD3</a><br />
+对应原文：DDPM <code>transformer-deep-dive/materials/text/papers/ddpm-2006.11239.txt</code> §4 L323–L326、附录 B L832–L840；LDM <code>transformer-deep-dive/materials/text/papers/latent-diffusion-2112.10752.txt</code> 图 2 L79–L90、§3.1 L176–L192、式 (2) L199、§3.3 交叉注意力 式 (3) L230–L266、§4.1 L280–L293、L395–L400<br />
+本章缩写：U-Net = U 形网络（画出来像字母 U：先下采样再上采样，中间有跳连）；ResBlock = Residual Block（残差块）；GroupNorm = Group Normalization（分组归一化）；Conv = Convolution（卷积）；f = 下采样倍数（factor）；c = 潜空间的通道数（channel）；z = latent（VAE 压出来的潜变量，第 2 章）；E / D = VAE 的编码器（Encoder）/ 解码器（Decoder）；τ_θ（tau theta）= 把文字等条件编码成向量序列的编码器；Q / K / V = Query / Key / Value（查询 / 键 / 值，注意力的三个矩阵）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="t-sin-cos2026-11-24">第一步：时间嵌入：把 t 变成一串 sin / cos（2026-11-24）</h3>
+<p><strong>类比：钟表上的时针、分针、秒针。</strong> 一个数 t 直接喂给网络，网络很难分清 t = 500 和 t = 501；把 t 变成好几根快慢不同的"指针"（sin、cos），每个 t 都有独一无二的一组读数。</p>
+<p>DDPM 用的就是 Transformer 的正弦位置编码（L325、L837）：一半维度放 <span class="arithmatex">\(\sin(t\cdot\omega_k)\)</span>，一半放 <span class="arithmatex">\(\cos(t\cdot\omega_k)\)</span>，频率 <span class="arithmatex">\(\omega_k\)</span> 从 1 一直降到 1/10000。</p>
+<p><strong>例子</strong>（代码，8 维）：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>sin 四维</th>
+<th>cos 四维</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.841, 0.100, 0.010, 0.001</td>
+<td>0.540, 0.995, 1.000, 1.000</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.909, 0.199, 0.020, 0.002</td>
+<td>−0.416, 0.980, 1.000, 1.000</td>
+</tr>
+<tr>
+<td>500</td>
+<td>−0.468, −0.262, −0.959, 0.479</td>
+<td>−0.884, 0.965, 0.284, 0.878</td>
+</tr>
+</tbody>
+</table>
+<p>高频的维度（第一列）区分相邻的 t，低频的维度（最后一列）区分相隔很远的 t。</p>
+<p><strong>补基础</strong>：正弦位置编码的来历和"多档时钟"的类比，见<a href="https://wikieden.github.io/transformer-visual/lessons/15-sin-cos.html">《从零读懂 Transformer》第 15 章 sin / cos</a>和<a href="https://wikieden.github.io/transformer-visual/lessons/16-multi-clock.html">第 16 章 多档时钟</a>。</p>
+<p><strong>一句话</strong>：t 变成一串频率不同的 sin / cos，再经过一个小 MLP，加到网络的每一层里。</p>
+<h3 id="u-net2026-11-24">第二步：U-Net：先缩小看全局，再放大补细节（2026-11-24）</h3>
+<p><strong>类比：画画先看整体构图（远看），再一块块描细节（近看），描细节时还要对照原来的草稿。</strong> 去噪既要知道"这是一张猫"（全局），又要知道"这一根胡须在哪"（局部）。U-Net：</p>
+<ul>
+<li><strong>下采样路</strong>：每一层卷积 + 尺寸减半（32 → 16 → 8），看得越来越"远"；</li>
+<li><strong>上采样路</strong>：尺寸翻倍回来（8 → 16 → 32），补细节；</li>
+<li><strong>跳连</strong>：下采样路上同尺寸的特征，直接拼到上采样路上，细节不会在压缩时丢掉。</li>
+</ul>
+<p>DDPM 的网络（附录 B，L832–L840）：PixelCNN++ 那种基于 Wide ResNet 的 U-Net，32×32 的图用 4 种尺寸（32 到 4），每种尺寸 2 个残差块，16×16 处加自注意力，t 的嵌入加到每个残差块里；CIFAR-10 模型 3570 万参数。</p>
+<p><strong>例子</strong>（代码：一个 3 层的小 U-Net，输入 2 张 32×32 的彩色图）：</p>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>形状（批 × 通道 × 高 × 宽）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>(2, 3, 32, 32)</td>
+</tr>
+<tr>
+<td>下 1</td>
+<td>(2, 32, 32, 32)</td>
+</tr>
+<tr>
+<td>下 2</td>
+<td>(2, 64, 16, 16)</td>
+</tr>
+<tr>
+<td>中间</td>
+<td>(2, 64, 8, 8)</td>
+</tr>
+<tr>
+<td>上 2（拼上"下 2"）</td>
+<td>(2, 32, 16, 16)</td>
+</tr>
+<tr>
+<td>上 1（拼上"下 1"）</td>
+<td>(2, 32, 32, 32)</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>(2, 3, 32, 32)</td>
+</tr>
+</tbody>
+</table>
+<p>输出和输入一样大：每个像素一个预测的噪声。参数量 255,683。</p>
+<p><strong>t 怎么接进去</strong>：每个残差块里，t 的嵌入经过一个线性层变成"每个通道一个数"，加到卷积特征上（代码里的 <code>h + self.t_proj(temb)[:, :, None, None]</code>）。整张图的所有位置加同一个数：t 告诉网络"现在噪声有多大"，网络据此决定去多少噪。</p>
+<p><img alt="U-Net：左边下采样、右边上采样，横线是跳连" src="../figures/15-unet-ldm-unet.png" />
+<em>图 15-1 · 每一层旁边标着形状；t 的嵌入（橙）接到每个残差块</em></p>
+<p><strong>一句话</strong>：U-Net 先下采样看全局、再上采样补细节，跳连把同尺寸的细节直接送过去；t 的嵌入加到每个残差块。</p>
+<h3 id="vae-z-2026-11-24">第三步：潜空间扩散：先用 VAE 压小，在 z 上做扩散（2026-11-24）</h3>
+<p><strong>类比：先把照片存成缩略图草稿，在草稿上构思，最后再放大上色。</strong> 一张 512×512 的图有 786,432 个数，其中大部分是人眼几乎看不出的高频细节。LDM 把"压缩"分成两段（图 2，L79–L90）：</p>
+<ul>
+<li><strong>感知压缩</strong>（perceptual compression）：去掉看不出的细节，交给 VAE（第 2 章），只训练一次（L107）；</li>
+<li><strong>语义压缩</strong>（semantic compression）：真正的内容和构图，交给扩散模型在 z 上学。</li>
+</ul>
+<p><strong>公式</strong>（LDM 式 2，L199）：和第 4 章的 L_simple 一样，只是把 x 换成 z = E(x)：</p>
+<div class="arithmatex">\[L_{\text{LDM}} = \mathbb E_{E(x), \varepsilon, t}\big\|\varepsilon - \varepsilon_\theta(z_t, t)\big\|^2\]</div>
+<p>采样完再用解码器 D(z) 变回图片。</p>
+<p><strong>例子</strong>（代码：512×512×3 的图，不同的下采样倍数 f 和通道数 c）：</p>
+<table>
+<thead>
+<tr>
+<th>f、c</th>
+<th>z 的形状</th>
+<th>数少几倍</th>
+<th>自注意力的位置数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f = 1（像素）</td>
+<td>512×512×3</td>
+<td>1</td>
+<td>262,144</td>
+</tr>
+<tr>
+<td>f = 4、c = 3</td>
+<td>128×128×3</td>
+<td>16</td>
+<td>16,384</td>
+</tr>
+<tr>
+<td>f = 8、c = 4（SD v1）</td>
+<td>64×64×4</td>
+<td>48</td>
+<td>4,096</td>
+</tr>
+<tr>
+<td>f = 16、c = 16</td>
+<td>32×32×16</td>
+<td>48</td>
+<td>1,024</td>
+</tr>
+</tbody>
+</table>
+<p>自注意力的计算量和位置数的平方成正比：f = 8 比像素少 64² = 4096 倍。LDM 比较了 f = 1 到 32（L293）：f = 4、8 在质量和速度之间最好（L284–L288）；f 太小训练慢，f 太大丢细节。</p>
+<p><img alt="LDM 的流程：图片 → 编码器 → z 上加噪去噪 → 解码器 → 图片" src="../figures/15-unet-ldm-pipeline.png" />
+<em>图 15-2 · 只有中间那块（z 上的扩散）是本书前几章讲的东西；VAE 两头是第 2 章</em></p>
+<p><strong>一句话</strong>：LDM 先用 VAE 把图压小 f 倍（感知压缩），扩散只在 z 上学内容（语义压缩）；f = 8 时注意力位置少 64 倍。</p>
+<h3 id="z-2026-11-24">第四步：文字怎么接进来：交叉注意力；z 还要缩放（2026-11-24）</h3>
+<p><strong>类比：画师一边画，一边反复看要求清单。</strong> 文字先经过一个编码器 τ_θ 变成一串向量（每个词一个），U-Net 里的特征去"查"这串向量（LDM §3.3，式 3，L244、L266）：</p>
+<div class="arithmatex">\[Q = W_Q\cdot\varphi_i(z_t),\qquad K = W_K\cdot\tau_\theta(y),\qquad V = W_V\cdot\tau_\theta(y)\]</div>
+<p>Q 来自图像特征，K、V 来自文字：每个位置去找"文字里哪些词和我有关"，把那些词的信息拿过来。训练目标只是在 ε_θ 里多一个输入 τ_θ(y)。</p>
+<p><strong>补基础</strong>：注意力的 Q、K、V 从零讲起，见<a href="https://wikieden.github.io/transformer-visual/lessons/09-qkv.html">《从零读懂 Transformer》第 9 章 QKV</a>；encoder-decoder 里的交叉注意力见<a href="https://wikieden.github.io/transformer-visual/lessons/21-transformer-layer.html">第 21 章</a>。</p>
+<p><strong>z 要缩放</strong>：VAE 的 KL 只轻轻拉了一下（第 2 章第五步，权重约 10⁻⁶），z 的标准差不是 1。扩散的整套公式（第 3 章的方差保持）假设数据方差约为 1，所以要先除以一个常数。LDM 按分量标准差缩放 z（L398–L400）；Stable Diffusion v1 的配置里这个常数写成 <code>scale_factor = 0.18215</code>。</p>
+<p><strong>例子</strong>（代码：假装 VAE 出来的 z 标准差约 1/0.18215）：z 的标准差 5.513；乘 0.18215 后 1.004。</p>
+<p><strong>场景代码</strong>：diffusers 里 LDM 的两头（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">from diffusers import AutoencoderKL
+vae = AutoencoderKL.from_pretrained(&quot;stabilityai/sd-vae-ft-mse&quot;)
+z = vae.encode(images).latent_dist.sample() * vae.config.scaling_factor   # 编码 + 缩放（SD v1 是 0.18215）
+# …… 在 z 上训练 / 采样扩散 ……
+images = vae.decode(z / vae.config.scaling_factor).sample                # 先除回来再解码
+</code></pre>
+<p><strong>一句话</strong>：文字经 τ_θ 编码后，用交叉注意力（Q 来自图、K / V 来自文字）接进 U-Net；VAE 的 z 要先缩放到标准差约 1。</p>
+<h3 id="u-net-ldm">动画演示：一张图走一遍 U-Net 和 LDM</h3>
+<p><img alt="U-Net 与 LDM" src="../animations/15-unet-ldm.gif" /></p>
+<p>可交互版：<a href="../animations/15-unet-ldm.html">animations/15-unet-ldm.html</a>（下拉选"U-Net 一次前向 / LDM 全流程"；滑块调下采样倍数 f）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>U-Net 一次前向：方块按形状从左往下、再往右往上亮起，跳连的横线依次亮（第二步）；</li>
+<li>每个方块旁边的小橙条是 t 的嵌入加进来的位置（第一步）；</li>
+<li>LDM 全流程：图片 → 编码器 → z（显示形状和"少几倍"）→ 扩散 → 解码器（第三步）；</li>
+<li>拖 f：z 的格子变少，右边"注意力位置数"按平方变化（第三步的表）。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第二步 U-Net）：一个 U-Net 输入 64×64，每层尺寸减半，一共下采样 3 次。中间最小的特征图是多大？上采样路第一次放大以后，要和下采样路的哪一层拼在一起？</p>
+<p><strong>题 2</strong>（第三步 LDM）：一张 768×768×3 的图，用 f = 8、c = 4 的 VAE。z 的形状是什么？数少了几倍？如果在 z 上用 2×2 的 patch 切成 token（第 16 章），有多少个 token？</p>
+<p><strong>题 3</strong>（第四步 缩放）：有人忘了乘 scaling_factor，直接在 VAE 的 z（标准差约 5.5）上训练 DDPM 线性表。t = 1000 时 √ᾱ·z 还剩多大（√ᾱ_1000 = 0.0064）？和纯噪声比起来如何？这会造成什么问题？</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>t 变成多档 sin cos，加到每个残差块；<br />
+U 形网络先缩后放，跳连送细节，输出和输入一样大；<br />
+先压后扩散：VAE 管看不出的细节，扩散管内容，八倍压缩注意力少六十四倍；<br />
+文字交叉注意力，Q 从图来 KV 从字来；z 先缩放到一再扩散。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D32（U-Net 结构、t 怎么接进去）、D33（LDM 两段压缩、f 的取舍、交叉注意力）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ DDPM</td>
+<td>§4 L323–L326；附录 B L832–L840</td>
+<td>DDPM 的 U-Net 具体设置：分辨率层数、残差块、16×16 注意力、t 嵌入</td>
+</tr>
+<tr>
+<td>★ LDM（Rombach et al. 2022）</td>
+<td>图 2 L79–L90；§3.1 L176–L192</td>
+<td>感知压缩 vs 语义压缩；VAE 怎么训（KL-reg / VQ-reg）</td>
+</tr>
+<tr>
+<td>★ LDM</td>
+<td>§3.3 式 (3) L230–L266</td>
+<td>交叉注意力接条件</td>
+</tr>
+<tr>
+<td>LDM</td>
+<td>§4.1 L280–L293；L395–L400</td>
+<td>f 的取舍；z 按分量标准差缩放</td>
+</tr>
+<tr>
+<td>ADM</td>
+<td>架构改进节</td>
+<td>更大的 U-Net：更多注意力头、BigGAN 式残差块、AdaGN（用 t 和类别调节归一化）</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/beyond-transformer/lessons/49-latent-diffusion-flow.html">《超越 Transformer》第 49 章</a></td>
+<td>全章</td>
+<td>从 Transformer 读者的角度讲潜空间扩散与 flow</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>为什么需要跳连</strong>：下采样会丢掉高频信息（每次尺寸减半，最细的纹理就留不下来）；跳连把下采样前的特征直接送到同尺寸的上采样层，输出才能有清晰的细节。</li>
+<li><strong>注意力的代价</strong>：n 个位置做自注意力要算 n × n 个分数。512×512 的像素图 n = 262,144，n² ≈ 6.9 × 10¹⁰；f = 8 的 z 上 n = 4096，n² ≈ 1.7 × 10⁷。</li>
+<li><strong>VAE 压缩是"有损但看不出"</strong>：LDM 的 VAE 用感知损失和对抗损失训练（L176–L190），解码出来的图和原图在像素上不完全一样，但人眼看不出差别。扩散模型生成的 z 再好，最终质量也受 VAE 解码器的上限限制。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\text{emb}(t) = [\sin(t\omega_k),\ \cos(t\omega_k)]\)</span>，<span class="arithmatex">\(\omega_k = 10000^{-k/(d/2)}\)</span></td>
+<td>时间嵌入</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z = E(x)\)</span>，<span class="arithmatex">\(\hat x = D(z)\)</span></td>
+<td>VAE 两头</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(L_{\text{LDM}} = \mathbb E\|\varepsilon - \varepsilon_\theta(z_t, t, \tau_\theta(y))\|^2\)</span></td>
+<td>潜空间扩散的 loss</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(Q = W_Q\varphi(z_t)\)</span>，<span class="arithmatex">\(K = W_K\tau_\theta(y)\)</span>，<span class="arithmatex">\(V = W_V\tau_\theta(y)\)</span></td>
+<td>交叉注意力</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(H\times W\times 3 \to (H/f)\times(W/f)\times c\)</span></td>
+<td>压缩后的形状</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch15_unet_ldm.py</code>，配套测试 <code>tests/test_ch15.py</code>。只搭网络、看形状，不训练：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch15_unet_ldm.py  
+uv run pytest tests/test_ch15.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 时间嵌入</td>
+<td>sin / cos</td>
+<td><code>time_embedding(t, 8)</code></td>
+<td>t = 1：[0.841, …, 0.540, …]</td>
+</tr>
+<tr>
+<td>第二步 U-Net</td>
+<td>下采样 + 上采样 + 跳连</td>
+<td><code>TinyUNet()(x, t, trace)</code></td>
+<td>中间 (2, 64, 8, 8)，输出 (2, 3, 32, 32)</td>
+</tr>
+<tr>
+<td>第三步 压缩倍数</td>
+<td>H·W·3 / z 的大小</td>
+<td><code>compression(512, 512, 8, 4)</code></td>
+<td>48</td>
+</tr>
+<tr>
+<td>第四步 缩放</td>
+<td>乘 0.18215</td>
+<td><code>z * SD_SCALE</code></td>
+<td>5.513 → 1.004</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">h1 = self.down1(h0, temb)                              # 32×32
+h2 = self.down2(self.pool(h1), temb)                   # 16×16
+m = self.mid(self.pool(h2), temb)                      # 8×8：看得最远
+u2 = self.up2(torch.cat([self.up(m), h2], 1), temb)    # 放大回 16×16，拼上 h2（跳连）
+u1 = self.up1(torch.cat([self.up(u2), h1], 1), temb)   # 放大回 32×32，拼上 h1
+h = h + self.t_proj(temb)[:, :, None, None]            # ResBlock 里：t 变成每个通道一个数，加到所有位置
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>跳连是"拼"不是"加"</strong>：<code>torch.cat([...], 1)</code> 在通道维拼接，所以上采样块的输入通道是两份之和（<code>ResBlock(4 * base, ...)</code>）。也有实现用加法，那时通道数要一致。</li>
+<li><strong>GroupNorm 而不是 BatchNorm</strong>：DDPM 换成了 GroupNorm（L833），因为一个 batch 里每张图的 t 都不一样，BatchNorm 按 batch 统计均值方差会把不同噪声水平的图混在一起。</li>
+<li><strong><code>[:, :, None, None]</code> 是广播</strong>：t 的嵌入形状是 (批, 通道)，加两个空维度变成 (批, 通道, 1, 1)，就自动加到每个像素位置上。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>TinyUNet</code> 的 <code>base</code> 从 32 改成 64，参数量变成多少？（大约 4 倍：卷积的参数和通道数的平方成正比。）</li>
+<li>去掉跳连（上采样块只用 <code>self.up(m)</code>），看要改哪些通道数才能跑通。</li>
+</ul><nav class="pager"><a href="14-guidance.html">← 第 14 章 · 引导：让生成&quot;更像你要的那一类&quot;</a><a href="16-dit-sd3.html">第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

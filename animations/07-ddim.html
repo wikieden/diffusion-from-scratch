@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DDIM 跳步与 η</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 7 章 · DDIM：只停大站，η 从 1 拧到 0</h1>
+<p class="sub">配套讲义：<a href="../lessons/07-ddim.html">第 7 章 · DDIM：同一个模型，换个走法，20 步就够</a>。上方时间轴：亮起的点是挑出来的 τ。中间：同一个起点，用理想去噪器走一遍的 2D 轨迹（灰色是训练点）。右边柱子取自讲义第三步的表（训练出来的小网络）。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="S">步数 S</label><select id="S"><option value="5">5</option><option value="20">20</option><option value="100">100</option></select><label for="eta">η</label><input type="range" id="eta" min="0" max="1" step="0.5" value="0"><span id="etav">0</span><label><input type="checkbox" id="fx"> 固定起点再走一次</label></div>
+<p class="note">看点：① η = 0 时轨迹是一条平滑曲线；η = 1 时每步都抖；② 勾选"固定起点再走一次"：η = 0 两次完全重合（虚线压在实线上），η = 1 两次不同；③ 右边柱子：100 步几乎和 1000 步一样，5 步明显变差。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const DATA=spiral(160,5);
+function x0hat(x,a){let ws=0,mx=0,my=0,best=-1e9;const sa=Math.sqrt(a),v=2*(1-a);const lg=DATA.map(d=>{const dx=x[0]-sa*d[0],dy=x[1]-sa*d[1];return -(dx*dx+dy*dy)/v});for(const l of lg)if(l>best)best=l;DATA.forEach((d,i)=>{const w=Math.exp(lg[i]-best);ws+=w;mx+=w*d[0];my+=w*d[1]});return[mx/ws,my/ws]}
+function epsOf(x,a){const h=x0hat(x,a),sa=Math.sqrt(a),s=Math.sqrt(1-a);return[(x[0]-sa*h[0])/s,(x[1]-sa*h[1])/s]}
+const IDS=['S','eta','fx'],F=[[5,0,0],[20,0,0],[100,0,0],[20,1,0],[20,0,1],[20,1,1]];
+const TABLE={5:[0.183,0.171],20:[0.059,0.055],100:[0.038,0.026]};
+function taus(S){const r=new Set();for(let i=0;i<S;i++)r.add(Math.round(1+i*999/(S-1)));return [...r].sort((a,b)=>b-a)}
+function traj(S,eta,sd){return memo([S,eta,sd].join(),()=>{seed(sd);let x=[0.6,-1.1];const pts=[x.slice()],ts=taus(S);
+ ts.forEach((t,i)=>{const a=abar(t),ap=i+1<ts.length?abar(ts[i+1]):1,e=epsOf(x,a),h=[(x[0]-Math.sqrt(1-a)*e[0])/Math.sqrt(a),(x[1]-Math.sqrt(1-a)*e[1])/Math.sqrt(a)];
+  const s=eta*Math.sqrt((1-ap)/(1-a))*Math.sqrt(Math.max(1-a/ap,0)),k=Math.sqrt(Math.max(1-ap-s*s,0));x=[Math.sqrt(ap)*h[0]+k*e[0]+s*gauss(),Math.sqrt(ap)*h[1]+k*e[1]+s*gauss()];pts.push(x.slice())});return pts})}
+function render(S,eta,fx){const ts=taus(S);cap(`${S} 步，η = ${eta}：${eta==0?'确定性（DDIM）':eta==1?'每步加随机数（DDPM 式）':'介于两者之间'}`);
+ L(40,60,640,60,'var(--line)',2);for(let t=1;t<=1000;t+=25)C(40+(1000-t)/999*600,60,1.3,'var(--muted)',.6);
+ ts.forEach(t=>C(40+(1000-t)/999*600,60,S>40?2.5:5,'var(--accent)',1));
+ frame(30,90,380,250);const m=CL(PM(30,90,380,250,[-2,2],[-1.6,1.6]),30,90,380,250);DATA.forEach(p=>{const q=m(p[0],p[1]);C(q[0],q[1],1.4,'var(--line)',1)});
+ P(traj(S,eta,3).map(p=>m(p[0],p[1])),'var(--warm)',2.2);if(fx)P(traj(S,eta,4).map(p=>m(p[0],p[1])),'var(--purple)',2,'5 4');
+ const q=m(0.6,-1.1);C(q[0],q[1],5,'var(--text)',1);T('起点 x_T',q[0]+8,q[1]+4,'start','s');
+ const [a,b]=TABLE[S];R(450,330-a*1000,60,a*1000,'var(--accent)');R(530,330-b*1000,60,b*1000,'var(--warm)');
+ T(`η=0：${a}`,480,322-a*1000,'middle','s');T(`η=1：${b}`,560,322-b*1000,'middle','s');T('离螺旋的距离（讲义表）',520,110,'middle','s')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html" class="cur"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="16-dit-sd3-transformer-t">第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</h1><div class="run"><a class="btn" href="../animations/16-dit-sd3.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch16_dit_sd3.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch16_dit_sd3.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch16_dit_sd3.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：U-Net（第 15 章）之后，DiT 把去噪网络换成了 Transformer，SD3、Sora 类模型、GR00T 2 都走这条路。图片怎么变成 token？t 和类别怎么接进 Transformer？SD3 又在训练时"抽哪些 t"上做了什么文章？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/15-unet-ldm.html">第 15 章 U-Net 与潜空间扩散</a> · 下一章：<a href="../lessons/17-few-step.html">第 17 章 少步生成</a><br />
+对应原文：DiT <code>transformer-deep-dive/materials/text/papers/dit-2212.09748.txt</code> 图 4 L179–L183、§3.2 adaLN L262–L273、adaLN-Zero L278–L283 与 L248–L249、表 1 L222–L235、L58；SD3 <code>transformer-deep-dive/materials/text/papers/sd3-rectified-flow-transformers-2403.03206.txt</code> 式 (13) L124、§3.1 L196–L212、logit-normal 式 (19) L214–L233、MM-DiT L284–L320、表 1 L351–L370、分辨率平移 式 (23) L615–L645<br />
+本章缩写：DiT = Diffusion Transformer（扩散 / Transformer：去噪网络换成 Transformer）；patch = 图块；p = patch 边长；token = 序列里的一个元素；adaLN = adaptive Layer Normalization（自适应 / 层归一化：归一化的缩放 γ、平移 β 由条件算出来）；adaLN-Zero = 把每块最后的缩放 α 初始化为 0 的 adaLN；γ / β / α（gamma / beta / alpha）= 缩放 / 平移 / 残差门；Gflops = Giga floating-point operations（十亿次浮点运算，量计算量）；SD3 = Stable Diffusion 3；MM-DiT = Multimodal DiT（多模态 DiT：文字和图像各用一套权重、一起做注意力）；logit = log(t/(1−t))（对数几率）；sigmoid = logit 的反函数 1/(1+e^{−u})。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="patchify-z-token2026-11-24">第一步：patchify：把 z 切成小块，每块一个 token（2026-11-24）</h3>
+<p><strong>类比：把一张大地图切成方格，每格写一张卡片。</strong> Transformer 吃的是一串 token。DiT 把 LDM 的潜变量 z（I×I×C）切成 p×p 的小块，每块拉平成一个向量，就是一个 token（图 4，L179–L183）：</p>
+<div class="arithmatex">\[T = (I/p)^2\ \text{个 token，每个}\ p\cdot p\cdot C\ \text{个数}\]</div>
+<p><strong>例子</strong>（代码：256×256 的图经 f = 8 的 VAE 得到 32×32×4 的 z）：</p>
+<table>
+<thead>
+<tr>
+<th>p</th>
+<th>token 数</th>
+<th>每个 token 的数</th>
+<th>注意力分数矩阵</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>16</td>
+<td>256</td>
+<td>16 × 16 = 256</td>
+</tr>
+<tr>
+<td>4</td>
+<td>64</td>
+<td>64</td>
+<td>4,096</td>
+</tr>
+<tr>
+<td>2</td>
+<td>256</td>
+<td>16</td>
+<td>65,536</td>
+</tr>
+</tbody>
+</table>
+<p>p 每减半，token 数 × 4，注意力的计算量约 × 16（L182–L183："smaller patch size p results in a longer sequence length and thus more Gflops"）。DiT 的命名就带着 p：DiT-XL/2 = XL 尺寸、p = 2（L281–L283）。它最大的模型 118.6 Gflops（L58）。</p>
+<p>切完再拼回去完全不丢信息（代码里 unpatchify 后和原来逐位相等）。输出时每个 token 再变回 p×p×C 的噪声预测，拼成和 z 一样大的图。</p>
+<p><strong>补基础</strong>：ViT 怎么把图片切成 patch、加位置编码，见<a href="https://wikieden.github.io/beyond-transformer/lessons/44-vit.html">《超越 Transformer》第 44 章 ViT</a>；从 Transformer 读者的角度讲 DiT / MMDiT，见<a href="https://wikieden.github.io/beyond-transformer/lessons/50-dit-mmdit.html">第 50 章</a>。</p>
+<p><strong>一句话</strong>：DiT 把 z 切成 p×p 的块当 token，T = (I/p)²；p 越小 token 越多，计算量按平方涨。</p>
+<h3 id="adaln-zero2026-11-24">第二步：adaLN-Zero：用条件调归一化，初始时整块什么都不改（2026-11-24）</h3>
+<p><strong>类比：调音台上每个通道的增益和偏置，由"现在放哪首歌"自动设定；新装的推子一开始全拉到 0，不会突然爆音。</strong> t 和类别 c 不当成 token 塞进序列，而是用来<strong>调</strong>每一层的归一化：</p>
+<ul>
+<li><strong>adaLN</strong>（L262–L273）：LayerNorm 的缩放 γ、平移 β 不再是固定参数，而是由 t 和 c 的嵌入之和经过一个小 MLP 算出来；对所有 token 用同一组 γ、β；</li>
+<li><strong>adaLN-Zero</strong>（L278–L283、L248–L249）：再多算一个残差门 α，乘在注意力和 MLP 的输出上再加回残差；<strong>α 初始化为 0</strong>，所以训练刚开始时，整个块就是恒等映射，什么都不改。</li>
+</ul>
+<p><strong>公式</strong>（一块的写法）：</p>
+<div class="arithmatex">\[h = \text{LN}(x)\cdot(1+\gamma_1) + \beta_1,\quad x \leftarrow x + \alpha_1\cdot\text{Attn}(h);\quad h = \text{LN}(x)\cdot(1+\gamma_2)+\beta_2,\quad x \leftarrow x + \alpha_2\cdot\text{MLP}(h)\]</div>
+<p><strong>例子</strong>（代码：一个 64 维、4 头的 DiT 块，16 个 token）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>输出和输入的最大差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>刚初始化（调制层全 0）</td>
+<td>0</td>
+</tr>
+<tr>
+<td>调制层随机给一点权重</td>
+<td>0.207</td>
+</tr>
+</tbody>
+</table>
+<p>DiT 比较了 in-context（条件当 token）、cross-attention、adaLN、adaLN-Zero 四种接法，adaLN-Zero 的 FID 最好（图 5，L252、L328），adaLN 一类的计算量也最小（L273–L274）。</p>
+<p><img alt="DiT 块：条件 c 经 MLP 算出 γ、β、α 六个向量，分别调两次归一化和两条残差" src="../figures/16-dit-sd3-block.png" />
+<em>图 16-1 · 左边是 token 流（LN → 调制 → 注意力 → ×α → 加残差，再来一遍 MLP），右边是条件流</em></p>
+<p><strong>一句话</strong>：adaLN-Zero 由 t 和 c 算出每层的 γ、β、α；α 从 0 开始，整块初始化为恒等映射，训练更稳。</p>
+<h3 id="sd3-logit-normalt-2026-11-24">第三步：SD3 的 logit-normal：t 不再均匀抽，中间抽得多（2026-11-24）</h3>
+<p><strong>类比：考前复习，最难的中档题多练，太简单和太难（猜不出来）的少练。</strong> 第 4、12 章训练时 t 都是均匀抽的。SD3 用 rectified flow（第 12、13 章），但它注意到：t 在两头时，最好的速度预测只是某个分布的平均，好学；t 在中间时速度目标 ε − x₀ 最难猜（§3.1 L196–L204），值得多练。换一种抽 t 的分布，等价于给 loss 换一个随 t 变的权重（式 18，L205–L212）。</p>
+<p><strong>约定</strong>：SD3 的 <span class="arithmatex">\(z_t = (1-t)x_0 + t\varepsilon\)</span>（式 13，L124）：<strong>t = 1 是噪声</strong>，和第 12 章相反。</p>
+<p><strong>logit-normal</strong>（式 19，L214–L227）：先抽 <span class="arithmatex">\(u\sim\mathcal N(m, s^2)\)</span>，再 <span class="arithmatex">\(t = \text{sigmoid}(u)\)</span>：</p>
+<div class="arithmatex">\[\pi_{\text{ln}}(t; m, s) = \frac{1}{s\sqrt{2\pi}}\cdot\frac{1}{t(1-t)}\exp\Big(-\frac{(\text{logit}(t) - m)^2}{2s^2}\Big)\]</div>
+<p><strong>例子</strong>（代码：m = 0、s = 1，抽 10 万个 t）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>均匀抽</th>
+<th>logit-normal(0, 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t 落在 (0.25, 0.75)</td>
+<td>50%</td>
+<td>72.7%</td>
+</tr>
+<tr>
+<td>t 落在两头 5% 以内</td>
+<td>10%</td>
+<td>0.4%</td>
+</tr>
+<tr>
+<td>密度 π(0.5) / π(0.1)</td>
+<td>1 / 1</td>
+<td>1.596 / 0.397</td>
+</tr>
+</tbody>
+</table>
+<p>SD3 比较了 61 种"路径 + 抽 t 的方式"组合（§5 L333 起，表 1 L351–L370），rf/lognorm(0.00, 1.00) 一直排在前面，比均匀抽 t 的 rectified flow 好。</p>
+<p><img alt="logit-normal 密度和分辨率平移" src="../figures/16-dit-sd3-logitnormal.png" />
+<em>图 16-2 · 左：logit-normal(0, 1) 的密度，中间高两头低；右：α = 3 的平移曲线，同一个 t 被推向噪声那头</em></p>
+<p><strong>一句话</strong>：SD3 用 t = sigmoid(N(0, 1)) 抽训练的 t，中间多、两头少，把训练量花在最难的噪声水平上。</p>
+<h3 id="t-mm-dit-2026-11-24">第四步：分辨率越大，t 要往噪声那头推；MM-DiT 文字图像各一套权重（2026-11-24）</h3>
+<p><strong>类比：大图有更多像素在"互相证明"，同样的噪声量遮不住它。</strong> 分辨率翻倍，像素多 4 倍，同一个 t 下，原图的信息更容易从噪声里认出来（L615–L620：宽高翻倍，不确定性减半）。所以高分辨率时要把 t 往噪声那头挪，才能达到和低分辨率"同样难"的程度。</p>
+<p><strong>公式</strong>（式 23，L630–L635）：从分辨率 n 换到 m（像素数），</p>
+<div class="arithmatex">\[t_m = \frac{\alpha\,t_n}{1 + (\alpha - 1)\,t_n},\qquad \alpha = \sqrt{m/n}\]</div>
+<p>SD3 在 1024² 上训练和采样都用 α = 3.0（L643–L645）。</p>
+<p><strong>例子</strong>（代码，α = 3）：</p>
+<table>
+<thead>
+<tr>
+<th>原来的 t</th>
+<th>0.25</th>
+<th>0.5</th>
+<th>0.75</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平移后</td>
+<td>0.500</td>
+<td>0.750</td>
+<td>0.900</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MM-DiT</strong>（L284–L320）：文字 token 和图像 token 拼成一个序列一起做注意力，但两种 token 各用<strong>一套独立的权重</strong>（L313–L320："two separate sets of weights … equivalent to having two independent transformers … joining the sequences … for the attention"）：文字和图像本来就很不一样，共享权重会互相拖累。t 和池化后的文字向量仍然走 adaLN 那条路。</p>
+<p><strong>场景代码</strong>：diffusers 里 SD3 的 flow matching 采样器带着 shift 参数（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">from diffusers import FlowMatchEulerDiscreteScheduler
+scheduler = FlowMatchEulerDiscreteScheduler(num_train_timesteps=1000, shift=3.0)   # α = 3：式 (23) 的分辨率平移
+pipe.scheduler = scheduler
+image = pipe(prompt, height=1024, width=1024, num_inference_steps=28, guidance_scale=7.0).images[0]
+</code></pre>
+<p><strong>一句话</strong>：分辨率大时用 t' = αt/(1 + (α−1)t) 把 t 往噪声那头推（SD3 1024² 取 α = 3）；MM-DiT 让文字和图像各用一套权重、在注意力里拼在一起。</p>
+<h3 id="patch-adaln-zero-t">动画演示：patch 大小、adaLN-Zero 和 t 的分布</h3>
+<p><img alt="DiT 与 SD3" src="../animations/16-dit-sd3.gif" /></p>
+<p>可交互版：<a href="../animations/16-dit-sd3.html">animations/16-dit-sd3.html</a>（滑块调 p、logit-normal 的 m 和 s、平移 α）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>左上：32×32 的 z 被切成 p×p 的格子，右边写着 token 数和注意力矩阵大小（第一步）；</li>
+<li>左下：DiT 块里 α 门的大小，从 0（块是恒等映射）慢慢长大（第二步）；</li>
+<li>右边：t 的直方图，均匀 vs logit-normal；拖 m 看峰往哪边挪（第三步）；</li>
+<li>拖 α：一条曲线把原来的 t 映射到平移后的 t，α = 1 是对角线（第四步）。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 patchify）：512×512 的图，VAE f = 8、c = 4。DiT 用 p = 2 时有多少个 token？每个 token 几个数？如果改成 p = 4，注意力分数矩阵小多少倍？</p>
+<p><strong>题 2</strong>（第二步 adaLN-Zero）：如果把 α 初始化为 1 而不是 0，一个 28 层的 DiT 在训练刚开始时会是什么样子？为什么 α = 0 更稳？</p>
+<p><strong>题 3</strong>（第三步、第四步）：SD3 的约定是 t = 1 为噪声。（a）用 logit-normal(m, 1) 抽 t，m 取正数时训练会偏向噪声多还是噪声少的 t？（b）α = 2 时，原来的 t = 0.5 平移到多少？</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>z 切成块当 token，块小一半 token 翻四倍，注意力翻十六；<br />
+条件不进序列，算出 γ β 调归一化，残差门 α 从零起，整块先当恒等；<br />
+t 别均匀抽，sigmoid 正态中间多，最难的地方多练；<br />
+图越大往噪声推，α 等于根号像素比；文字图像各一套，注意力里拼一起。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D34（patchify 的 token 数、adaLN-Zero 是什么）、D35（logit-normal 抽 t、分辨率平移、MM-DiT）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ DiT（Peebles &amp; Xie 2022）</td>
+<td>§3.2 图 3、4 L170–L290</td>
+<td>patchify、四种条件接法、adaLN-Zero</td>
+</tr>
+<tr>
+<td>★ DiT</td>
+<td>表 1 L222–L235；§4 Gflops 与 FID</td>
+<td>S / B / L / XL 四种尺寸；Gflops 越大 FID 越好（scaling）</td>
+</tr>
+<tr>
+<td>★ SD3（Esser et al. 2024）</td>
+<td>§2–3 式 (13)–(19) L120–L240</td>
+<td>rectified flow 写法、各种抽 t 的密度（logit-normal、mode、cosmap）</td>
+</tr>
+<tr>
+<td>SD3</td>
+<td>§4 MM-DiT L280–L320、图 2</td>
+<td>两套权重、联合注意力、QK 归一化</td>
+</tr>
+<tr>
+<td>SD3</td>
+<td>§5.3 分辨率平移 式 (23) L610–L650</td>
+<td>为什么大图要往噪声推；人类偏好实验选 α = 3</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/beyond-transformer/lessons/50-dit-mmdit.html">《超越 Transformer》第 50 章 DiT 与 MMDiT</a></td>
+<td>全章</td>
+<td>从 Transformer 结构的角度再讲一遍</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">GR00T 2 第 2 章</a></td>
+<td>全章</td>
+<td>视频 + 动作的 DiT 在机器人上怎么用</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>logit-normal 的密度</strong>：u ~ N(m, s²)，t = sigmoid(u)；换元 <span class="arithmatex">\(dt = t(1-t)\,du\)</span>，所以密度多出 <span class="arithmatex">\(\frac{1}{t(1-t)}\)</span>。两头 t → 0 或 1 时 logit(t) → ∓∞，指数项压过分母，密度趋于 0（L235–L236）。</li>
+<li><strong>为什么 α = √(m/n)</strong>：SD3 的推导假设一张常数图（每个像素都一样），n 个像素各自独立加噪，对"常数"的估计误差随 <span class="arithmatex">\(1/\sqrt n\)</span> 下降。要让两种分辨率的误差相等，解出式 (23)；等价于 log SNR 平移 log(m/n)（L645–L648）。</li>
+<li><strong>adaLN 的 1 + γ</strong>：写成 <span class="arithmatex">\((1+\gamma)\)</span> 而不是 <span class="arithmatex">\(\gamma\)</span>，是为了 γ = 0 时恰好不缩放，配合"调制层初始化为 0"让整块从恒等映射开始。</li>
+<li><strong>注意力计算量</strong>：T 个 token、d 维，自注意力约 <span class="arithmatex">\(2T^2d\)</span> 次乘加，MLP 约 <span class="arithmatex">\(16Td^2\)</span>；T 小时 MLP 占大头，T 大（p 小）时注意力占大头。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(T = (I/p)^2\)</span></td>
+<td>token 数</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(h = \text{LN}(x)(1+\gamma) + \beta\)</span>，<span class="arithmatex">\(x \leftarrow x + \alpha\cdot f(h)\)</span></td>
+<td>adaLN-Zero，α 初始化为 0</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z_t = (1-t)x_0 + t\varepsilon\)</span></td>
+<td>SD3 的路径（t = 1 是噪声）</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(t = \text{sigmoid}(u)\)</span>，<span class="arithmatex">\(u\sim\mathcal N(m, s^2)\)</span></td>
+<td>logit-normal 抽 t</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(t_m = \frac{\alpha t_n}{1+(\alpha-1)t_n}\)</span>，<span class="arithmatex">\(\alpha = \sqrt{m/n}\)</span></td>
+<td>分辨率平移</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch16_dit_sd3.py</code>，配套测试 <code>tests/test_ch16.py</code>：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch16_dit_sd3.py  
+uv run pytest tests/test_ch16.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 patchify</td>
+<td>(I/p)²</td>
+<td><code>patchify(z, p)</code></td>
+<td>p = 2：(2, 256, 16)</td>
+</tr>
+<tr>
+<td>第一步 拼回去</td>
+<td>—</td>
+<td><code>unpatchify(patchify(z, 2), 2, 4, 32)</code></td>
+<td>和原来逐位相等</td>
+</tr>
+<tr>
+<td>第二步 adaLN-Zero</td>
+<td>α = 0</td>
+<td><code>AdaLNZeroBlock(64)(x, c)</code></td>
+<td>输出 = 输入</td>
+</tr>
+<tr>
+<td>第三步 logit-normal</td>
+<td>sigmoid(N(0, 1))</td>
+<td><code>sample_logit_normal(100000)</code></td>
+<td>(0.25, 0.75) 内 72.7%</td>
+</tr>
+<tr>
+<td>第四步 平移</td>
+<td>式 (23)</td>
+<td><code>shift(0.5, 3.0)</code></td>
+<td>0.75</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">z = z.reshape(b, c, h // p, p, w // p, p).permute(0, 2, 4, 3, 5, 1)   # 切成 (行块, 列块, p, p, C)
+tokens = z.reshape(b, (h // p) * (w // p), p * p * c)                  # 每块拉平成一个 token
+g1, b1, a1, g2, b2, a2 = self.ada(c)[:, None].chunk(6, -1)             # 条件算出六组调制
+h = self.norm1(x) * (1 + g1) + b1
+x = x + a1 * self.attn(h, h, h, need_weights=False)[0]                 # α 初始为 0：一开始等于 x
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong><code>permute</code> 的顺序决定 token 里数的排列</strong>：这里每个 token 是 (p, p, C) 展平，unpatchify 必须用同样的顺序还原。不同仓库的排列不一样，加载别人的权重时最容易在这里出错。</li>
+<li><strong>LayerNorm 关掉自带的 γ、β</strong>：<code>nn.LayerNorm(d, elementwise_affine=False)</code>：缩放和平移全部由条件提供，不再有固定的那一份。</li>
+<li><strong>只把调制层置零</strong>：<code>nn.init.zeros_(self.ada.weight)</code>、<code>bias</code> 也置零。注意力和 MLP 本身照常随机初始化，否则梯度也传不进去。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li><code>sample_logit_normal(100000, m=1.0)</code>：t 在 (0.5, 1) 的比例变成多少？</li>
+<li>把 <code>shift</code> 的 α 换成 1，验证平移以后 t 不变。</li>
+</ul><nav class="pager"><a href="15-unet-ldm.html">← 第 15 章 · U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="17-few-step.html">第 17 章 · 少步生成：蒸馏到一两步，一致性模型一步回到起点 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

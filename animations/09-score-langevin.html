@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>普通 Langevin 与退火 Langevin</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 9 章 · 同样的两峰：普通 Langevin vs 退火 Langevin</h1>
+<p class="sub">配套讲义：<a href="../lessons/09-score-langevin.html">第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a>。真实分布：20% 在 −4、80% 在 +4，每峰标准差 1。点从 [−8, 8] 均匀出发，用精确的 score。上方曲线是当前这一档的（加噪后的）密度，下方直方图是点的位置。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="md">方法</label><select id="md"><option value="0">普通 Langevin</option><option value="1">退火 Langevin</option></select><label for="pg">进度（第几档 / 第几百步）</label><input type="range" id="pg" min="0" max="10" step="1" value="0"><span id="pgv">0</span></div>
+<p class="note">看点：① 普通 Langevin：点各自滚进最近的峰，右峰比例停在 0.5 附近；② 退火：开头 σ 很大，密度被抹成一座缓坡，比例一档档往 0.8 走；③ 最后几档 σ 变小，左右两堆收拢成标准差 1 的峰。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['md','pg'],F=[[0,0],[0,3],[0,10],[1,0],[1,2],[1,4],[1,6],[1,8],[1,10]];
+const W=[0.2,0.8],MU=[-4,4],SIG=[];for(let i=0;i<10;i++)SIG.push(20*Math.pow(0.1/20,i/9));
+function sc(x,s){const v=1+s*s,l=MU.map((m,i)=>Math.log(W[i])-0.5*(x-m)**2/v),mx=Math.max(...l),e=l.map(z=>Math.exp(z-mx)),z=e[0]+e[1];return(e[0]*(-(x-MU[0])/v)+e[1]*(-(x-MU[1])/v))/z}
+function run(md){return memo('r'+md,()=>{seed(41);let x=[];for(let i=0;i<1500;i++)x.push(rnd()*16-8);const snaps=[x.slice()];
+ for(let k=0;k<10;k++){const s=md?SIG[k]:0,a=md?0.01*s*s/0.01:0.1;for(let it=0;it<(md?100:100);it++)x=x.map(v=>v+a/2*sc(v,s)+Math.sqrt(a)*gauss());snaps.push(x.slice())}return snaps})}
+function render(md,pg){const x=run(md)[pg],fr=x.filter(v=>v>0).length/x.length,s=md&&pg>0?SIG[pg-1]:0;
+ cap(`${md?'退火':'普通'} Langevin，${md?(pg?`第 ${pg} 档 σ = ${s.toFixed(2)}`:'出发时'):`${pg*100} 步`}：右峰比例 ${fr.toFixed(3)}（正确 0.8）`);
+ frame(40,45,600,270);const m=PM(40,45,600,270,[-9,9],[0,1]);
+ const d=[];for(let i=0;i<=240;i++){const xx=-9+18*i/240,v=1+s*s;d.push(m(xx,W.reduce((acc,w,j)=>acc+w*Math.exp(-0.5*(xx-MU[j])**2/v)/Math.sqrt(2*Math.PI*v),0)*2.2))}P(d,'var(--muted)',2.5);
+ const B=new Array(72).fill(0);x.forEach(v=>{const b=Math.floor((v+9)/18*72);if(b>=0&&b<72)B[b]++});
+ B.forEach((c,i)=>{const h=c/x.length*9*270;R(40+i*600/72,315-h,600/72-1,h,i<36?'var(--purple)':'var(--warm)',.6)});
+ [-8,-4,0,4,8].forEach(v=>T(String(v),m(v,0)[0],332,'middle','s'))}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

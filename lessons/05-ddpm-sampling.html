@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 5 章 · DDPM 怎么采样：从雪花出发，倒着走 1000 步 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html" class="cur"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="5-ddpm-1000">第 5 章 · DDPM 怎么采样：从雪花出发，倒着走 1000 步</h1><div class="run"><a class="btn" href="../animations/05-ddpm-sampling.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch05_ddpm_sampling.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch05_ddpm_sampling.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch05_ddpm_sampling.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：网络学会猜噪声以后（第 4 章），怎么从一团纯噪声一步步变出新图？每一步为什么还要再加一点随机数？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/04-ddpm-training.html">第 4 章 DDPM 怎么训练</a> · 下一章：<a href="../lessons/06-noise-schedule.html">第 6 章 噪声表</a><br />
+对应原文：DDPM <code>transformer-deep-dive/materials/text/papers/ddpm-2006.11239.txt</code> Algorithm 2 L192–L201、§3.2 两种方差 L157–L163、L216–L219（像 Langevin）、"Progressive generation" L423–L429<br />
+本章缩写：<span class="arithmatex">\(\sigma_t\)</span>（sigma t）= 第 t 步采样时加的随机数有多大；FID = Fréchet Inception Distance（弗雷歇 / Inception 网络 / 距离：用 Inception 网络的特征比较生成图和真图两个分布差多远，越小越好）；z = 采样时新抽的标准正态随机数（和训练时的 ε 区分开）；<span class="arithmatex">\(\hat x_0\)</span>（x0 hat）= 网络在第 t 步"猜的原图"。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="algorithm-2-2026-11-24">第一步：Algorithm 2：每一步 = 减掉猜的噪声 + 加一点新的随机数（2026-11-24）</h3>
+<p><strong>类比：雕塑家一刀一刀削石头。</strong> 每一刀削掉一点"不像的部分"（减去猜的噪声），但手会稍微抖一下（加一点随机数）。1000 刀以后，石头变成一尊像。</p>
+<p><strong>DDPM Algorithm 2</strong>（L192–L201）：</p>
+<ol>
+<li><span class="arithmatex">\(x_T \sim \mathcal N(0, I)\)</span>：从纯噪声出发；</li>
+<li>对 <span class="arithmatex">\(t = T, \ldots, 1\)</span>：抽 <span class="arithmatex">\(z \sim \mathcal N(0, I)\)</span>（最后一步 <span class="arithmatex">\(t = 1\)</span> 时 <span class="arithmatex">\(z = 0\)</span>）；</li>
+<li><span class="arithmatex">\(x_{t-1} = \dfrac{1}{\sqrt{\alpha_t}}\Big(x_t - \dfrac{1-\alpha_t}{\sqrt{1-\bar\alpha_t}}\,\varepsilon_\theta(x_t, t)\Big) + \sigma_t z\)</span>；</li>
+<li>返回 <span class="arithmatex">\(x_0\)</span>。</li>
+</ol>
+<p>括号里就是第 4 章式 11 的均值 <span class="arithmatex">\(\mu_\theta\)</span>（<span class="arithmatex">\(1-\alpha_t = \beta_t\)</span>）；后面的 <span class="arithmatex">\(\sigma_t z\)</span> 是这一步的随机性。</p>
+<p><strong>例子</strong>（一个点手算，t = 1000，数是编的）：<span class="arithmatex">\(x_{1000} = [0.8, -0.3]\)</span>，网络猜 <span class="arithmatex">\(\varepsilon_\theta = [0.5, -0.2]\)</span>，抽到 <span class="arithmatex">\(z = [0.1, 0.4]\)</span>，<span class="arithmatex">\(\sigma_t = \sqrt{\beta_t} = 0.1414\)</span>：</p>
+<table>
+<thead>
+<tr>
+<th>算什么</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>均值 <span class="arithmatex">\(\frac{1}{0.98995}(x_t - \frac{0.02}{1.0}\varepsilon_\theta)\)</span></td>
+<td>[0.798, −0.299]</td>
+</tr>
+<tr>
+<td>加 <span class="arithmatex">\(\sigma_t z = 0.1414 \times [0.1, 0.4]\)</span></td>
+<td>[0.8122, −0.2424]</td>
+</tr>
+</tbody>
+</table>
+<p>一步只挪了一点点：均值几乎就是 x_t 自己，随机项也只有 0.14 的量级。</p>
+<p><img alt="Algorithm 2 的循环：x_t 进网络，减掉猜的噪声，再加 σ_t·z，得到 x_{t−1}" src="../figures/05-ddpm-sampling-loop.png" />
+<em>图 5-1 · 一圈就是一步，转 1000 圈；最后一圈不加随机数</em></p>
+<p><strong>一句话</strong>：采样一步 = 用猜的噪声算出均值，再加 σ_t·z；从 x_T 走到 x_0 共 1000 步。</p>
+<h3 id="2026-11-24">第二步：为什么还要加随机数：不加会挤成一团（2026-11-24）</h3>
+<p><strong>类比：一群人在雾里各自往最可能的方向走。</strong> 如果每个人都只走"最可能"的那一步，大家会越走越往同一个地方挤；每步稍微随机一点，人群才会散开，铺满所有可能的位置。</p>
+<p>均值 <span class="arithmatex">\(\mu_\theta\)</span> 是"上一步最可能在哪的平均"。只走均值，每一步都把点往"平均处"拉，1000 步以后所有点挤到一起。</p>
+<p><strong>例子</strong>（代码：第 4 章训练好的模型，2000 个点）：</p>
+<table>
+<thead>
+<tr>
+<th>走法</th>
+<th>离螺旋的平均距离</th>
+<th>点的散布（标准差）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Algorithm 2（加 σ_t z）</td>
+<td>0.026</td>
+<td>铺满整条螺旋</td>
+</tr>
+<tr>
+<td>只走均值（σ = 0）</td>
+<td>0.021</td>
+<td><strong>0.006</strong>（全挤在一个点附近）</td>
+</tr>
+<tr>
+<td>真螺旋</td>
+<td>0.007</td>
+<td>0.666</td>
+</tr>
+</tbody>
+</table>
+<p>σ = 0 时离螺旋的距离看起来更小，但那是因为 2000 个点几乎都落在螺旋上<strong>同一个位置</strong>：画出来的不是一条螺旋，而是一个点。第 7 章的 DDIM 也不加随机数，但它换了一个公式，不会挤成一团。</p>
+<p><strong>一句话</strong>：均值是"平均往哪走"，只走均值会把所有样本拉到一起；加 σ_t·z 才能生成多种多样的结果。</p>
+<h3 id="_t-2026-11-24">第三步：σ_t 取多大：β 和 β̃ 两种选法差不多（2026-11-24）</h3>
+<p><strong>类比：手抖的幅度。</strong> 抖太大，雕像毛糙；抖太小，每尊像都一样。DDPM 试了两个固定的值（L157–L163）：</p>
+<table>
+<thead>
+<tr>
+<th>选法</th>
+<th>公式</th>
+<th>什么时候是最优</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大</td>
+<td><span class="arithmatex">\(\sigma_t^2 = \beta_t\)</span></td>
+<td>数据本身就是标准正态时</td>
+</tr>
+<tr>
+<td>小</td>
+<td><span class="arithmatex">\(\sigma_t^2 = \tilde\beta_t = \frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t\)</span></td>
+<td>数据只有一个点时</td>
+</tr>
+</tbody>
+</table>
+<p><strong>例子</strong>：t = 2 时 <span class="arithmatex">\(\sqrt{\beta} = 0.0110\)</span>、<span class="arithmatex">\(\sqrt{\tilde\beta} = 0.0074\)</span>；t = 1000 时两者都 ≈ 0.1414（第 4 章表里 β̃_1000 = β_1000）。只有开头几步差得多。代码里两种都走 1000 步：离螺旋 0.026 和 0.024，几乎一样，和 DDPM 说的"similar results"一致。</p>
+<p><strong>一句话</strong>：σ_t² 取 β_t 或 β̃_t 都行，只在最后几步有差别；第 6 章的 Improved DDPM 让网络自己学一个介于两者之间的值。</p>
+<h3 id="x02026-11-24">第四步：中途偷看：每一步都能猜一次原图 x̂₀（2026-11-24）</h3>
+<p><strong>类比：拼图拼到一半，已经能看出大概是什么画。</strong> 第 t 步时网络猜了 ε，把第 3 章的闭式倒过来就是它心里的原图：</p>
+<div class="arithmatex">\[\hat x_0 = \frac{x_t - \sqrt{1-\bar\alpha_t}\,\varepsilon_\theta(x_t, t)}{\sqrt{\bar\alpha_t}}\]</div>
+<p><strong>例子</strong>（代码：采样过程中记下各步的 x_t 和 x̂₀，量它们离螺旋多远）：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>x_t 离螺旋</th>
+<th>x̂₀ 离螺旋</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000</td>
+<td>0.391</td>
+<td>9.288</td>
+</tr>
+<tr>
+<td>750</td>
+<td>0.397</td>
+<td>0.410</td>
+</tr>
+<tr>
+<td>500</td>
+<td>0.397</td>
+<td>0.189</td>
+</tr>
+<tr>
+<td>250</td>
+<td>0.281</td>
+<td>0.185</td>
+</tr>
+<tr>
+<td>100</td>
+<td>0.176</td>
+<td>0.092</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.029</td>
+<td>0.026</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>t = 500 时 x_t 还是一团雾（0.397，和纯噪声 0.382 差不多），x̂₀ 已经贴近螺旋（0.189）：<strong>大轮廓先出来，细节最后补</strong>。DDPM 的 Figure 6 在图片上看到同样的现象（L423–L429）；</li>
+<li>t = 1000 时 x̂₀ 离谱（9.288）：除以 <span class="arithmatex">\(\sqrt{\bar\alpha_{1000}} = 0.0064\)</span>，网络猜 ε 的一点点误差被放大 156 倍。</li>
+</ul>
+<p><img alt="x_t 和 x̂₀ 离螺旋的距离随 t 的变化" src="../figures/05-ddpm-sampling-x0hat.png" />
+<em>图 5-2 · x̂₀（橙）在 t ≈ 500 就已经接近螺旋，x_t（蓝）要到最后 200 步才收拢</em></p>
+<p><strong>场景代码</strong>：LeRobot 里 Diffusion Policy 生成动作的循环（<code>vla-deep-dive/materials/code/lerobot/repo/src/lerobot/policies/diffusion/modeling_diffusion.py</code> L275–L285，节选），和 Algorithm 2 一一对应：</p>
+<pre><code class="language-python">self.noise_scheduler.set_timesteps(self.num_inference_steps)    # 要走哪些 t
+for t in self.noise_scheduler.timesteps:                         # t = T, …, 1
+    model_output = self.unet(sample, torch.full(sample.shape[:1], t, ...), global_cond=global_cond)  # ε_θ(x_t, t)
+    sample = self.noise_scheduler.step(model_output, t, sample, generator=generator).prev_sample     # 第 3 行：算 x_{t−1}
+</code></pre>
+<p>配置里 <code>clip_sample=True</code>、<code>clip_sample_range=1.0</code>（<code>configuration_diffusion.py</code> L145–L146）：每一步先把 x̂₀ 截到 [−1, 1] 再算均值，正是为了防住上表 t = 1000 那种被放大的离谱猜测。</p>
+<p><strong>一句话</strong>：每一步都能从猜的噪声倒推出 x̂₀；大轮廓先出现、细节后补；t 很大时 x̂₀ 会被放大得离谱，工程上把它截到数据范围里。</p>
+<h3 id="1000-x_t-x0">动画演示：倒着走 1000 步，同时看 x_t 和 x̂₀</h3>
+<p><img alt="DDPM 采样：x_t 与 x̂₀" src="../animations/05-ddpm-sampling.gif" /></p>
+<p>可交互版：<a href="../animations/05-ddpm-sampling.html">animations/05-ddpm-sampling.html</a>（滑块拖 t；勾选"σ = 0"看不加随机数会怎样）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>左边是当前的 x_t 点云，右边是网络此刻猜的 x̂₀ 点云（第四步）；</li>
+<li>播放：t 从 1000 走到 0。右边先成形，左边最后 200 步才收拢成螺旋（第四步的表）；</li>
+<li>勾选 σ = 0：左边的点越走越挤，最后缩成一小团（第二步）；</li>
+<li>底部写着这一步的 σ_t 和均值里 ε 的系数（第一步、第三步）。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 一步采样）：t = 500，<span class="arithmatex">\(\sqrt{\alpha_t} = 0.99497\)</span>，<span class="arithmatex">\(\beta_t = 0.01004\)</span>，<span class="arithmatex">\(\sqrt{1-\bar\alpha_t} = 0.9599\)</span>。x_t = 1.0，网络猜 ε_θ = 0.5，抽到 z = −1，σ_t = √β_t。算 <span class="arithmatex">\(x_{499}\)</span>（保留 4 位）。</p>
+<p><strong>题 2</strong>（第二步 随机项）：有人说"既然均值是最可能的位置，每步只走均值，生成的图应该最清楚"。用本章的结果反驳他，并说说这对"生成多样的图"意味着什么。</p>
+<p><strong>题 3</strong>（第四步 x̂₀）：t = 250 时 <span class="arithmatex">\(\bar\alpha = 0.5241\)</span>。x_t = 0.6，网络猜 ε_θ = −0.4。算网络心里的原图 x̂₀。如果同一个 ε_θ 误差 0.1 出现在 t = 1000（<span class="arithmatex">\(\sqrt{\bar\alpha} = 0.0064\)</span>），x̂₀ 会差多少？</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>雪花出发倒着走，减掉猜的噪声再抖一抖；<br />
+只走均值挤成团，加点随机才铺满；<br />
+方差取 β 取 β̃，只差开头那几步；<br />
+半路倒推猜原图，轮廓先出细节后补，t 大时放大要截住。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D11（Algorithm 2 一步的公式，最后一步不加 z）、D12（σ_t 的两种取法）、D13（x̂₀ 的公式、为什么 t 大时要截断）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ DDPM</td>
+<td>Algorithm 2 L192–L201；L216–L219</td>
+<td>采样算法；"像以 ε_θ 为梯度的 Langevin 动力学"，第 9 章展开</td>
+</tr>
+<tr>
+<td>★ DDPM</td>
+<td>§3.2 L157–L163</td>
+<td>σ_t² = β_t 和 β̃_t 两个极端，各自在什么数据上最优</td>
+</tr>
+<tr>
+<td>DDPM</td>
+<td>"Progressive generation" L423–L429、Figure 6</td>
+<td>采样过程中先出大结构、后出细节</td>
+</tr>
+<tr>
+<td>Improved DDPM（<code>materials/text/papers/improved-ddpm-2102.09672.txt</code>）</td>
+<td>式 (15) L250</td>
+<td>让网络学 β 和 β̃ 之间的插值，少步采样时更好</td>
+</tr>
+<tr>
+<td>LeRobot Diffusion Policy</td>
+<td><code>modeling_diffusion.py</code> L253–L287；<code>configuration_diffusion.py</code> L145–L149</td>
+<td>真实采样循环；clip_sample；num_inference_steps 不填就等于训练步数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>反向一步为什么是高斯</strong>：β_t 很小时，前向一步是高斯，反向一步也近似高斯（DDPM L113–L114 引 Sohl-Dickstein）。所以 <span class="arithmatex">\(p_\theta(x_{t-1}\mid x_t)\)</span> 只需要一个均值和一个方差。</li>
+<li><strong>均值塌缩</strong>：如果每步只取条件均值，等于每步都对随机性做平均；整条链走完，结果趋向"条件均值的均值"，多样性丢光。随机项 σ_t z 保证每一步是从分布里<strong>抽</strong>，而不是取平均。</li>
+<li><strong>x̂₀ 的误差放大</strong>：<span class="arithmatex">\(\hat x_0 - x_0 = -\frac{\sqrt{1-\bar\alpha_t}}{\sqrt{\bar\alpha_t}}(\varepsilon_\theta - \varepsilon)\)</span>，放大倍数 <span class="arithmatex">\(\sqrt{(1-\bar\alpha_t)/\bar\alpha_t} = 1/\sqrt{\text{SNR}}\)</span>（SNR 第 6 章讲）。t = 1000 时约 156 倍。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(x_{t-1} = \frac{1}{\sqrt{\alpha_t}}\big(x_t - \frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\varepsilon_\theta\big) + \sigma_t z\)</span></td>
+<td>Algorithm 2 一步</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\sigma_t^2 = \beta_t\)</span> 或 <span class="arithmatex">\(\tilde\beta_t\)</span></td>
+<td>两种固定方差</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\hat x_0 = (x_t - \sqrt{1-\bar\alpha_t}\varepsilon_\theta)/\sqrt{\bar\alpha_t}\)</span></td>
+<td>第 t 步猜的原图</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch05_ddpm_sampling.py</code>，配套测试 <code>tests/test_ch05.py</code>。模型用第 4 章的训练函数，运行时重新训练一次（约 10 秒），1000 步采样约 10 秒：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch05_ddpm_sampling.py  
+uv run pytest tests/test_ch05.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 手算一步</td>
+<td>Algorithm 2 第 4 行</td>
+<td><code>one_step_by_hand(xt, eps_hat, z, 1000)</code></td>
+<td>均值 [0.798, −0.299]，x_999 = [0.8122, −0.2424]</td>
+</tr>
+<tr>
+<td>第一步 走完 1000 步</td>
+<td>Algorithm 2</td>
+<td><code>ddpm_sample(model)</code></td>
+<td>离螺旋 0.026（纯噪声 0.382）</td>
+</tr>
+<tr>
+<td>第二步 σ = 0</td>
+<td>只走均值</td>
+<td>main() 里的循环</td>
+<td>散布 0.006（真螺旋 0.666）</td>
+</tr>
+<tr>
+<td>第三步 两种方差</td>
+<td>β、β̃</td>
+<td><code>sigma_choice(t, kind)</code></td>
+<td>t = 2：0.0110 / 0.0074；离螺旋 0.026 / 0.024</td>
+</tr>
+<tr>
+<td>第四步 x̂₀</td>
+<td>闭式倒过来</td>
+<td><code>ddpm_sample(model, keep=...)</code></td>
+<td>t = 500：x_t 0.397、x̂₀ 0.189</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">x = torch.randn(n, 2, generator=g)                          # x_T ~ N(0, I)
+for t in range(T, 0, -1):                                   # t = 1000, …, 1
+    eps = model(x, torch.full((n,), t))                     # ε_θ(x_t, t)
+    b, ab = float(BETAS[t - 1]), abar(t)
+    z = torch.randn(n, 2, generator=g) if t &gt; 1 else torch.zeros(n, 2)   # 最后一步不加
+    x = (x - b / math.sqrt(1 - ab) * eps) / math.sqrt(1 - b) + sigma_choice(t, kind) * z
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong><code>@torch.no_grad()</code></strong>：采样不需要梯度，1000 步都记计算图会把内存吃光。训练函数里没有这个装饰器，采样函数一定要有。</li>
+<li><strong>采样比训练慢得多</strong>：训练一次只跑一步（随机挑的 t），采样要连着跑 1000 次网络。这里 2000 个点 × 1000 步，比训练 4000 步还慢。这就是第 7、8 章要解决的问题。</li>
+<li><strong>"离螺旋的距离"不是全部</strong>：σ = 0 的距离（0.021）比正常采样（0.026）还小，但样本全挤在一处。量生成质量要同时看"像不像"（距离）和"多不多样"（散布），图片上对应 FID 同时惩罚两者。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>sigma_choice</code> 返回值乘 2（抖得更厉害），看离螺旋的距离怎么变。</li>
+<li><code>ddpm_sample(model, keep=(900, 800, 700))</code>，看 x̂₀ 是从哪一步开始像螺旋的。</li>
+</ul><nav class="pager"><a href="04-ddpm-training.html">← 第 4 章 · DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="06-noise-schedule.html">第 6 章 · 噪声表：每一步加多少，决定了步子花在哪 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>附录 · 缩写与术语表 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html" class="cur">附录 · 缩写与术语表</a></nav><main>
+<h1 id="_1">附录 · 缩写与术语表</h1>
+<blockquote>
+<p>讲义里第一次出现的缩写和术语都收在这里，按章排。每章开头的"本章缩写"只列本章用到的。</p>
+</blockquote>
+<h2 id="_2">缩写</h2>
+<table>
+<thead>
+<tr>
+<th>缩写</th>
+<th>全称</th>
+<th>意思</th>
+<th>第一次出现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPM</td>
+<td>Denoising Diffusion Probabilistic Models</td>
+<td>去噪 / 扩散 / 概率 / 模型（Ho et al. 2020）</td>
+<td>第 1 章</td>
+</tr>
+<tr>
+<td>VAE</td>
+<td>Variational AutoEncoder</td>
+<td>变分 / 自编码器：auto"自己"+ encoder"编码器"，训练目标是还原自己</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>KL</td>
+<td>Kullback–Leibler divergence</td>
+<td>库尔贝克–莱布勒散度（两位作者的姓）：量两个分布差多远</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>ELBO</td>
+<td>Evidence Lower BOund</td>
+<td>证据 / 下界：evidence 指 log p(x)</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>LDM</td>
+<td>Latent Diffusion Model</td>
+<td>潜空间 / 扩散 / 模型（Stable Diffusion 的论文）</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>HVAE</td>
+<td>Hierarchical VAE</td>
+<td>分层 VAE：一层叠一层的 VAE</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>MSE</td>
+<td>Mean Squared Error</td>
+<td>均值 / 平方 / 误差</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>logvar</td>
+<td>log variance</td>
+<td>方差取对数，编码器常输出它而不是 σ</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>I</td>
+<td>identity matrix</td>
+<td>单位矩阵：对角线全 1，每个数各自加独立的噪声</td>
+<td><a href="../lessons/03-forward.html">第 3 章</a></td>
+</tr>
+<tr>
+<td>Var</td>
+<td>variance</td>
+<td>方差</td>
+<td><a href="../lessons/03-forward.html">第 3 章</a></td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>Multi-Layer Perceptron</td>
+<td>多层 / 感知机：几层全连接</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td>SiLU</td>
+<td>Sigmoid Linear Unit</td>
+<td>S 形 / 线性 / 单元：x·sigmoid(x) 的激活函数</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td>Adam</td>
+<td>Adaptive Moment estimation</td>
+<td>自适应 / 矩 / 估计：常用的优化器</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td>FID</td>
+<td>Fréchet Inception Distance</td>
+<td>弗雷歇 / Inception 网络 / 距离：比较生成图和真图两个分布差多远，越小越好</td>
+<td><a href="../lessons/05-ddpm-sampling.html">第 5 章</a></td>
+</tr>
+<tr>
+<td>SNR</td>
+<td>Signal-to-Noise Ratio</td>
+<td>信号 / 噪声 / 比：ᾱ/(1−ᾱ)，原图方差比噪声方差</td>
+<td><a href="../lessons/06-noise-schedule.html">第 6 章</a></td>
+</tr>
+<tr>
+<td>VDM</td>
+<td>Variational Diffusion Models</td>
+<td>变分 / 扩散 / 模型（Kingma et al. 2021），用 SNR 统一描述噪声表</td>
+<td><a href="../lessons/06-noise-schedule.html">第 6 章</a></td>
+</tr>
+<tr>
+<td>DDIM</td>
+<td>Denoising Diffusion Implicit Models</td>
+<td>去噪 / 扩散 / 隐式 / 模型：不重新训练，换采样公式、能跳步</td>
+<td><a href="../lessons/07-ddim.html">第 7 章</a></td>
+</tr>
+<tr>
+<td>ODE</td>
+<td>Ordinary Differential Equation</td>
+<td>常 / 微分 / 方程：只有确定的漂移</td>
+<td><a href="../lessons/07-ddim.html">第 7 章</a></td>
+</tr>
+<tr>
+<td>NFE</td>
+<td>Number of Function Evaluations</td>
+<td>网络调用次数，量采样有多贵</td>
+<td><a href="../lessons/07-ddim.html">第 7 章</a></td>
+</tr>
+<tr>
+<td>DPM</td>
+<td>Diffusion Probabilistic Model</td>
+<td>扩散 / 概率 / 模型（DPM-Solver 名字里的 DPM）</td>
+<td><a href="../lessons/08-dpm-solver.html">第 8 章</a></td>
+</tr>
+<tr>
+<td>NCSN</td>
+<td>Noise Conditional Score Network</td>
+<td>噪声 / 条件 / 分数 / 网络（Song &amp; Ermon 2019）</td>
+<td><a href="../lessons/09-score-langevin.html">第 9 章</a></td>
+</tr>
+<tr>
+<td>SDE</td>
+<td>Stochastic Differential Equation</td>
+<td>随机 / 微分 / 方程：确定的漂移 + 随机的抖动</td>
+<td><a href="../lessons/10-sde.html">第 10 章</a></td>
+</tr>
+<tr>
+<td>VP</td>
+<td>Variance Preserving</td>
+<td>方差 / 保持：DDPM 的连续版 SDE</td>
+<td><a href="../lessons/10-sde.html">第 10 章</a></td>
+</tr>
+<tr>
+<td>VE</td>
+<td>Variance Exploding</td>
+<td>方差 / 爆炸：NCSN 的连续版 SDE</td>
+<td><a href="../lessons/10-sde.html">第 10 章</a></td>
+</tr>
+<tr>
+<td>EDM</td>
+<td>Elucidating the Design space of diffusion Models</td>
+<td>阐明 / 设计空间 / 扩散模型（Karras et al. 2022）</td>
+<td><a href="../lessons/11-edm.html">第 11 章</a></td>
+</tr>
+<tr>
+<td>FM</td>
+<td>Flow Matching</td>
+<td>流 / 匹配：噪声到数据连直线，网络学速度</td>
+<td><a href="../lessons/12-flow-matching.html">第 12 章</a></td>
+</tr>
+<tr>
+<td>CFM</td>
+<td>Conditional Flow Matching</td>
+<td>条件 / 流匹配：按每一对 (x₀, x₁) 的直线速度训练</td>
+<td><a href="../lessons/12-flow-matching.html">第 12 章</a></td>
+</tr>
+<tr>
+<td>OT</td>
+<td>Optimal Transport</td>
+<td>最优 / 传输：总搬运距离最短的搬法</td>
+<td><a href="../lessons/12-flow-matching.html">第 12 章</a></td>
+</tr>
+<tr>
+<td>CNF</td>
+<td>Continuous Normalizing Flow</td>
+<td>连续 / 归一化 / 流：用 ODE 把一个分布变成另一个</td>
+<td><a href="../lessons/12-flow-matching.html">第 12 章</a></td>
+</tr>
+<tr>
+<td>RF</td>
+<td>Rectified Flow</td>
+<td>整流 / 流：rectify 是"拉直、矫正"</td>
+<td><a href="../lessons/13-rectified-flow.html">第 13 章</a></td>
+</tr>
+<tr>
+<td>ADM</td>
+<td>Ablated Diffusion Model</td>
+<td>经过消融实验改进的扩散模型（Dhariwal &amp; Nichol 2021）</td>
+<td><a href="../lessons/14-guidance.html">第 14 章</a></td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>Classifier-Free Guidance</td>
+<td>不用分类器的引导</td>
+<td><a href="../lessons/14-guidance.html">第 14 章</a></td>
+</tr>
+<tr>
+<td>U-Net</td>
+<td>U 形网络</td>
+<td>先下采样再上采样、中间有跳连，画出来像字母 U</td>
+<td><a href="../lessons/15-unet-ldm.html">第 15 章</a></td>
+</tr>
+<tr>
+<td>GroupNorm</td>
+<td>Group Normalization</td>
+<td>分组归一化：不依赖 batch 统计</td>
+<td><a href="../lessons/15-unet-ldm.html">第 15 章</a></td>
+</tr>
+<tr>
+<td>DiT</td>
+<td>Diffusion Transformer</td>
+<td>扩散 / Transformer：去噪网络换成 Transformer</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td>adaLN</td>
+<td>adaptive Layer Normalization</td>
+<td>自适应 / 层归一化：缩放、平移由条件算出来</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td>Gflops</td>
+<td>Giga floating-point operations</td>
+<td>十亿次浮点运算：量计算量</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td>SD3</td>
+<td>Stable Diffusion 3</td>
+<td>Stability AI 的第三代文生图模型，rectified flow + MM-DiT</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td>MM-DiT</td>
+<td>Multimodal DiT</td>
+<td>多模态 DiT：文字、图像各一套权重，注意力里拼一起</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td>CD</td>
+<td>Consistency Distillation</td>
+<td>一致性 / 蒸馏：用预训练扩散模型当老师</td>
+<td><a href="../lessons/17-few-step.html">第 17 章</a></td>
+</tr>
+<tr>
+<td>CT</td>
+<td>Consistency Training</td>
+<td>一致性 / 训练：不要老师，从零训练</td>
+<td><a href="../lessons/17-few-step.html">第 17 章</a></td>
+</tr>
+<tr>
+<td>WAM</td>
+<td>World Action Model</td>
+<td>世界 / 动作 / 模型：同时生成未来画面和动作</td>
+<td><a href="../lessons/18-video-action.html">第 18 章</a></td>
+</tr>
+<tr>
+<td>VLA</td>
+<td>Vision-Language-Action</td>
+<td>视觉 / 语言 / 动作模型</td>
+<td><a href="../lessons/18-video-action.html">第 18 章</a></td>
+</tr>
+<tr>
+<td>Hz</td>
+<td>hertz</td>
+<td>赫兹：每秒多少次</td>
+<td><a href="../lessons/18-video-action.html">第 18 章</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="_3">符号</h2>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>读法</th>
+<th>意思</th>
+<th>第一次出现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(T\)</span></td>
+<td>T</td>
+<td>总步数（time steps），DDPM 用 1000</td>
+<td>第 1 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_t\)</span></td>
+<td>x t</td>
+<td>第 t 步的图；<span class="arithmatex">\(x_0\)</span> 原图，<span class="arithmatex">\(x_T\)</span> 纯噪声</td>
+<td>第 1 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z\)</span></td>
+<td>z</td>
+<td>潜变量（latent）：压缩后的那几个数</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\hat x\)</span></td>
+<td>x hat</td>
+<td>还原出来的 x</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mu\)</span></td>
+<td>缪（mu）</td>
+<td>均值：雾的中心</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\sigma\)</span></td>
+<td>西格玛（sigma）</td>
+<td>标准差：雾的宽窄</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\varepsilon\)</span></td>
+<td>艾普西隆（epsilon）</td>
+<td>从标准正态 N(0, 1) 抽的随机数</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathcal N(\mu, \sigma^2)\)</span></td>
+<td>正态分布</td>
+<td>Normal：钟形的山，山顶在 μ，σ 越大越宽</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(q_\phi(z \mid x)\)</span></td>
+<td>q phi，给定 x 时 z 的分布</td>
+<td>编码器；φ（phi，"斐"）是它的参数</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p_\theta(x \mid z)\)</span></td>
+<td>p theta，给定 z 时 x 的分布</td>
+<td>解码器；θ（theta，"西塔"）是它的参数</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\sim\)</span></td>
+<td>服从</td>
+<td>"从……里抽"</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\ln\)</span></td>
+<td>自然对数</td>
+<td>以 e ≈ 2.718 为底的对数</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\beta_t\)</span>、<span class="arithmatex">\(\alpha_t\)</span>、<span class="arithmatex">\(\bar\alpha_t\)</span></td>
+<td>贝塔、阿尔法、阿尔法拔</td>
+<td>第 t 步加噪的量；1 − β；从 1 到 t 的连乘</td>
+<td><a href="../lessons/03-forward.html">第 3 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tilde\mu_t\)</span>、<span class="arithmatex">\(\tilde\beta_t\)</span></td>
+<td>缪波浪、贝塔波浪</td>
+<td>后验 q(x_{t−1}∣x_t, x₀) 的均值、方差</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\varepsilon_\theta\)</span></td>
+<td>艾普西隆 西塔</td>
+<td>网络猜的噪声</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\hat x_0\)</span></td>
+<td>x0 hat</td>
+<td>第 t 步网络心里的原图</td>
+<td><a href="../lessons/05-ddpm-sampling.html">第 5 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\eta\)</span></td>
+<td>伊塔（eta）</td>
+<td>DDIM 的随机程度旋钮：1 = DDPM，0 = 确定性</td>
+<td><a href="../lessons/07-ddim.html">第 7 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau\)</span></td>
+<td>套（tau）</td>
+<td>从 1…T 里挑出来的一串步</td>
+<td><a href="../lessons/07-ddim.html">第 7 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\lambda\)</span></td>
+<td>兰姆达（lambda）</td>
+<td>½ log SNR = log(α/σ)，DPM-Solver 的时间轴</td>
+<td><a href="../lessons/08-dpm-solver.html">第 8 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\nabla_x\log p(x)\)</span></td>
+<td>score</td>
+<td>对数密度的梯度：指向密度变高的方向</td>
+<td><a href="../lessons/09-score-langevin.html">第 9 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\rho\)</span></td>
+<td>柔（rho）</td>
+<td>EDM 步长分布的形状参数，取 7</td>
+<td><a href="../lessons/11-edm.html">第 11 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(c_{\text{skip}}\)</span>、<span class="arithmatex">\(c_{\text{out}}\)</span>、<span class="arithmatex">\(c_{\text{in}}\)</span></td>
+<td>c skip / out / in</td>
+<td>EDM 预处理的跳连、输出、输入系数</td>
+<td><a href="../lessons/11-edm.html">第 11 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(v_\theta(x, t)\)</span></td>
+<td>v theta</td>
+<td>网络猜的速度</td>
+<td><a href="../lessons/12-flow-matching.html">第 12 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(w\)</span></td>
+<td>w</td>
+<td>CFG 的引导强度；guidance_scale = 1 + w</td>
+<td><a href="../lessons/14-guidance.html">第 14 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>p</td>
+<td>DiT 的 patch 边长</td>
+<td><a href="../lessons/16-dit-sd3.html">第 16 章</a></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(T_o\)</span>、<span class="arithmatex">\(T_p\)</span>、<span class="arithmatex">\(T_a\)</span></td>
+<td>—</td>
+<td>Diffusion Policy 的观测 / 预测 / 执行步数</td>
+<td><a href="../lessons/18-video-action.html">第 18 章</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="_4">术语</h2>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>意思</th>
+<th>第一次出现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前向过程 / 反向过程</td>
+<td>加噪（不用学）/ 去噪（要学）</td>
+<td>第 1 章</td>
+</tr>
+<tr>
+<td>自编码器 autoencoder</td>
+<td>编码器压缩成 z，解码器还原；目标是还原自己</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>先验 prior</td>
+<td>生成时抽 z 的标准位置，VAE 里是 N(0, 1)</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>重参数化 reparameterization</td>
+<td>z = μ + σε，把随机挪到外面，让抽样能求导</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>重建误差 reconstruction error</td>
+<td><span class="arithmatex">\(\sum (x_i - \hat x_i)^2\)</span>，还原得像不像</td>
+<td>第 2 章</td>
+</tr>
+<tr>
+<td>闭式 closed form</td>
+<td>不用一步步算、直接写出答案的公式；<span class="arithmatex">\(x_t = \sqrt{\bar\alpha_t}x_0 + \sqrt{1-\bar\alpha_t}\varepsilon\)</span></td>
+<td><a href="../lessons/03-forward.html">第 3 章</a></td>
+</tr>
+<tr>
+<td>后验 posterior</td>
+<td>已知 x₀ 和 x_t 时上一步 x_{t−1} 的分布</td>
+<td><a href="../lessons/04-ddpm-training.html">第 4 章</a></td>
+</tr>
+<tr>
+<td>噪声表 noise schedule</td>
+<td>每一步加多少噪声（β_t 或 ᾱ_t 的形状）</td>
+<td><a href="../lessons/06-noise-schedule.html">第 6 章</a></td>
+</tr>
+<tr>
+<td>概率流 ODE probability flow ODE</td>
+<td>和反向 SDE 每一刻分布相同、但没有随机项的 ODE</td>
+<td><a href="../lessons/10-sde.html">第 10 章</a></td>
+</tr>
+<tr>
+<td>退火 Langevin annealed Langevin</td>
+<td>噪声从大到小一档档跑 Langevin</td>
+<td><a href="../lessons/09-score-langevin.html">第 9 章</a></td>
+</tr>
+<tr>
+<td>Tweedie 公式 Tweedie's formula</td>
+<td>E[x∣x̃] = x̃ + σ²·score</td>
+<td><a href="../lessons/09-score-langevin.html">第 9 章</a></td>
+</tr>
+<tr>
+<td>reflow</td>
+<td>用当前的流生成 (噪声, 终点) 配对，再训一遍，把路拉直</td>
+<td><a href="../lessons/13-rectified-flow.html">第 13 章</a></td>
+</tr>
+<tr>
+<td>渐进蒸馏 progressive distillation</td>
+<td>学生一步学老师两步，每轮步数减半</td>
+<td><a href="../lessons/17-few-step.html">第 17 章</a></td>
+</tr>
+<tr>
+<td>一致性模型 consistency model</td>
+<td>把 ODE 轨迹上任意一点映回起点的模型</td>
+<td><a href="../lessons/17-few-step.html">第 17 章</a></td>
+</tr>
+<tr>
+<td>滚动执行 receding horizon</td>
+<td>生成一段动作只执行前几步，再重新看、重新生成</td>
+<td><a href="../lessons/18-video-action.html">第 18 章</a></td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

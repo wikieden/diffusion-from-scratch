@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">全书地图：每一章在流程中的位置</text>
+<text x="16.0" y="250.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">从左到右：直觉 → 前向加噪 → 训练目标 → 采样 → 加速 → 条件 → 网络 → 换画布。</text>
+<rect x="20.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="70.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">直觉</text>
+<rect x="20.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="70.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">1 墨水</text>
+<text x="70.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">2 VAE</text>
+<rect x="128.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="178.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">前向加噪</text>
+<rect x="128.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="178.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">3 闭式</text>
+<text x="178.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">6 噪声表</text>
+<line x1="120.0" y1="68.0" x2="128.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="128.0,68.0 120.1,72.2 120.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="236.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4" opacity="1"/>
+<text x="286.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">训练目标</text>
+<rect x="236.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#16a34a" stroke-width="1.4" opacity="1"/>
+<text x="286.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">4 猜 ε</text>
+<text x="286.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">9 score</text>
+<text x="286.0" y="147.1" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">12 flow</text>
+<line x1="228.0" y1="68.0" x2="236.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="236.0,68.0 228.1,72.2 228.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="344.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.4" opacity="1"/>
+<text x="394.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">采样</text>
+<rect x="344.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#0d9488" stroke-width="1.4" opacity="1"/>
+<text x="394.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">5 DDPM</text>
+<text x="394.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">10 SDE/ODE</text>
+<line x1="336.0" y1="68.0" x2="344.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="344.0,68.0 336.1,72.2 336.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="452.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<text x="502.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">加速</text>
+<rect x="452.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<text x="502.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">7 DDIM</text>
+<text x="502.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">8 DPM-Solver</text>
+<text x="502.0" y="147.1" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">11 EDM</text>
+<text x="502.0" y="162.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">13 reflow</text>
+<text x="502.0" y="178.1" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">17 蒸馏/一致性</text>
+<line x1="444.0" y1="68.0" x2="452.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="452.0,68.0 444.1,72.2 444.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="560.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.4" opacity="1"/>
+<text x="610.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">条件</text>
+<rect x="560.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#7c3aed" stroke-width="1.4" opacity="1"/>
+<text x="610.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">14 引导</text>
+<line x1="552.0" y1="68.0" x2="560.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="560.0,68.0 552.1,72.2 552.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="668.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="718.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">网络</text>
+<rect x="668.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="718.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">15 U-Net/LDM</text>
+<text x="718.0" y="131.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">16 DiT/SD3</text>
+<line x1="660.0" y1="68.0" x2="668.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="668.0,68.0 660.1,72.2 660.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="776.0" y="50.0" width="100.0" height="36.0" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" opacity="1"/>
+<text x="826.0" y="71.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">换画布</text>
+<rect x="776.0" y="94.0" width="100.0" height="116.0" rx="6" fill="#fff" stroke="#dc2626" stroke-width="1.4" opacity="1"/>
+<text x="826.0" y="116.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">18 视频/动作</text>
+<line x1="768.0" y1="68.0" x2="776.0" y2="68.0" stroke="#6b7280" stroke-width="1.2"/>
+<polygon points="776.0,68.0 768.1,72.2 768.1,63.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</svg>

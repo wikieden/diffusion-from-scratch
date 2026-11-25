@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="340" viewBox="0 0 860 340">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">两峰分布和它的 score</text>
+<text x="16.0" y="330.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">上：密度（20% 在 −4、80% 在 +4）。下：score 箭头，每个峰附近指向峰顶；两峰中间某处掉头。</text>
+<line x1="80.0" y1="170.0" x2="780.0" y2="170.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="74.0" y="174.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="end" font-weight="normal">0</text>
+<line x1="80.0" y1="67.1" x2="780.0" y2="67.1" stroke="#e5e7eb" stroke-width="1"/>
+<text x="74.0" y="71.1" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="end" font-weight="normal">0.3</text>
+<line x1="80.0" y1="50.0" x2="80.0" y2="170.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="80.0" y="185.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">-8</text>
+<line x1="255.0" y1="50.0" x2="255.0" y2="170.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="255.0" y="185.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">-4</text>
+<line x1="430.0" y1="50.0" x2="430.0" y2="170.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="430.0" y="185.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">0</text>
+<line x1="605.0" y1="50.0" x2="605.0" y2="170.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="605.0" y="185.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">4</text>
+<line x1="780.0" y1="50.0" x2="780.0" y2="170.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="780.0" y="185.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">8</text>
+<line x1="80.0" y1="170.0" x2="780.0" y2="170.0" stroke="#1f2937" stroke-width="1.3"/>
+<line x1="80.0" y1="50.0" x2="80.0" y2="170.0" stroke="#1f2937" stroke-width="1.3"/>
+<polyline points="80.0,170.0 84.4,170.0 88.8,170.0 93.1,170.0 97.5,170.0 101.9,169.9 106.2,169.9 110.6,169.9 115.0,169.8 119.4,169.8 123.8,169.7 128.1,169.6 132.5,169.5 136.9,169.3 141.2,169.1 145.6,168.8 150.0,168.5 154.4,168.1 158.8,167.6 163.1,167.0 167.5,166.3 171.9,165.5 176.2,164.6 180.6,163.6 185.0,162.4 189.4,161.1 193.8,159.7 198.1,158.2 202.5,156.7 206.9,155.1 211.2,153.4 215.6,151.8 220.0,150.1 224.4,148.6 228.8,147.2 233.1,145.9 237.5,144.7 241.9,143.8 246.2,143.2 250.6,142.8 255.0,142.6 259.4,142.8 263.8,143.2 268.1,143.8 272.5,144.7 276.9,145.9 281.2,147.2 285.6,148.6 290.0,150.1 294.4,151.8 298.8,153.4 303.1,155.1 307.5,156.7 311.9,158.2 316.2,159.7 320.6,161.1 325.0,162.4 329.4,163.6 333.8,164.6 338.1,165.5 342.5,166.3 346.9,167.0 351.2,167.6 355.6,168.1 360.0,168.5 364.4,168.8 368.8,169.1 373.1,169.3 377.5,169.5 381.9,169.6 386.2,169.7 390.6,169.8 395.0,169.8 399.4,169.9 403.8,169.9 408.1,169.9 412.5,170.0 416.9,170.0 421.2,170.0 425.6,170.0 430.0,170.0 434.4,169.9 438.7,169.9 443.1,169.9 447.5,169.8 451.9,169.8 456.2,169.7 460.6,169.5 465.0,169.3 469.4,169.1 473.8,168.8 478.1,168.4 482.5,167.8 486.9,167.1 491.2,166.3 495.6,165.2 500.0,163.9 504.4,162.2 508.8,160.3 513.1,157.9 517.5,155.2 521.9,152.0 526.2,148.3 530.6,144.2 535.0,139.6 539.4,134.5 543.8,128.9 548.1,123.0 552.5,116.7 556.9,110.2 561.2,103.6 565.6,97.0 570.0,90.5 574.4,84.4 578.8,78.6 583.1,73.4 587.5,69.0 591.9,65.4 596.2,62.7 600.6,61.1 605.0,60.6 609.4,61.1 613.8,62.7 618.1,65.4 622.5,69.0 626.9,73.4 631.2,78.6 635.6,84.4 640.0,90.5 644.4,97.0 648.8,103.6 653.1,110.2 657.5,116.7 661.9,123.0 666.2,128.9 670.6,134.5 675.0,139.6 679.4,144.2 683.8,148.3 688.1,152.0 692.5,155.2 696.9,157.9 701.2,160.3 705.6,162.2 710.0,163.9 714.4,165.2 718.8,166.3 723.1,167.1 727.5,167.8 731.9,168.4 736.2,168.8 740.6,169.1 745.0,169.3 749.4,169.5 753.8,169.7 758.1,169.8 762.5,169.8 766.9,169.9 771.2,169.9 775.6,169.9 780.0,170.0" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="80.0" y1="250.0" x2="112.0" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="112.0,250.0 104.1,254.2 104.1,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="123.8" y1="250.0" x2="147.8" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="147.8,250.0 139.8,254.2 139.8,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="167.5" y1="250.0" x2="183.5" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="183.5,250.0 175.6,254.2 175.6,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="211.2" y1="250.0" x2="219.2" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="219.2,250.0 211.3,254.2 211.3,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="255.0" y1="250.0" x2="255.0" y2="250.0" stroke="#6b7280" stroke-width="1.6"/>
+<polygon points="255.0,250.0 247.1,254.2 247.1,245.8" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="298.8" y1="250.0" x2="290.8" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="290.8,250.0 298.7,245.8 298.7,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="342.5" y1="250.0" x2="326.5" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="326.5,250.0 334.4,245.8 334.4,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="386.2" y1="250.0" x2="362.3" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="362.3,250.0 370.3,245.8 370.3,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="430.0" y1="250.0" x2="449.2" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="449.2,250.0 441.3,254.2 441.3,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="473.8" y1="250.0" x2="497.7" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="497.7,250.0 489.8,254.2 489.8,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="517.5" y1="250.0" x2="533.5" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="533.5,250.0 525.6,254.2 525.6,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="561.2" y1="250.0" x2="569.2" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="569.2,250.0 561.3,254.2 561.3,245.8" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="605.0" y1="250.0" x2="605.0" y2="250.0" stroke="#6b7280" stroke-width="1.6"/>
+<polygon points="605.0,250.0 612.9,245.8 612.9,254.2" fill="#6b7280" stroke="#6b7280" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="648.8" y1="250.0" x2="640.8" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="640.8,250.0 648.7,245.8 648.7,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="692.5" y1="250.0" x2="676.5" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="676.5,250.0 684.4,245.8 684.4,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="736.2" y1="250.0" x2="712.2" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="712.2,250.0 720.2,245.8 720.2,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="780.0" y1="250.0" x2="748.0" y2="250.0" stroke="#ea580c" stroke-width="1.6"/>
+<polygon points="748.0,250.0 755.9,245.8 755.9,254.2" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<text x="430.0" y="285.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#ea580c" text-anchor="middle" font-weight="normal">score 箭头（长度 ∝ score，截到 ±5）</text>
+</svg>

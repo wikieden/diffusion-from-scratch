@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="280" viewBox="0 0 900 280">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">Algorithm 1：三样随机的东西进来，一个平方误差出去</text>
+<text x="16.0" y="270.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">第 2–5 行：抽 x₀、抽 t、抽 ε，闭式拼出 x_t，网络猜 ε，loss = ‖ε − ε_θ‖²。</text>
+<rect x="20.0" y="50.0" width="120.0" height="44.0" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4" opacity="1"/>
+<text x="80.0" y="76.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">x₀ ~ 数据</text>
+<rect x="20.0" y="110.0" width="120.0" height="44.0" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.4" opacity="1"/>
+<text x="80.0" y="136.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">t ~ U{1..T}</text>
+<rect x="20.0" y="170.0" width="120.0" height="44.0" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4" opacity="1"/>
+<text x="80.0" y="196.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1f2937" text-anchor="middle" font-weight="bold">ε ~ N(0, I)</text>
+<rect x="200.0" y="100.0" width="200.0" height="64.0" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" opacity="1"/>
+<text x="300.0" y="135.6" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12" fill="#1f2937" text-anchor="middle" font-weight="bold">x_t = √ᾱ_t x₀ + √(1−ᾱ_t) ε</text>
+<rect x="460.0" y="100.0" width="130.0" height="64.0" rx="8" fill="#e0ecff" stroke="#2563eb" stroke-width="1.4" opacity="1"/>
+<text x="525.0" y="135.8" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#1f2937" text-anchor="middle" font-weight="bold">网络 ε_θ(x_t, t)</text>
+<rect x="650.0" y="100.0" width="220.0" height="64.0" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" opacity="1"/>
+<text x="760.0" y="135.9" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">loss = ‖ε − ε_θ‖²</text>
+<line x1="140.0" y1="88.4" x2="200.0" y2="104.7" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="200.0,104.7 191.2,106.7 193.4,98.6" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="140.0" y1="132.0" x2="200.0" y2="132.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="200.0,132.0 192.1,136.2 192.1,127.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="140.0" y1="175.6" x2="200.0" y2="159.3" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="200.0,159.3 193.4,165.4 191.2,157.3" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="400.0" y1="132.0" x2="460.0" y2="132.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="460.0,132.0 452.1,136.2 452.1,127.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<line x1="590.0" y1="132.0" x2="650.0" y2="132.0" stroke="#4b5563" stroke-width="1.6"/>
+<polygon points="650.0,132.0 642.1,136.2 642.1,127.8" fill="#4b5563" stroke="#4b5563" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<polyline points="80.0,214.0 80.0,240.0 760.0,240.0 760.0,164.0" fill="none" stroke="#ea580c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<polygon points="760.0,164.0 764.2,171.9 755.8,171.9" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="377.2" y="223.5" width="85.5" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="420.0" y="235.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#ea580c" text-anchor="middle" font-weight="normal">真的 ε 当答案</text>
+<polyline points="140.0,132.0 170.0,132.0 170.0,200.0 525.0,200.0 525.0,164.0" fill="none" stroke="#7c3aed" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<polygon points="525.0,164.0 529.2,171.9 520.8,171.9" fill="#7c3aed" stroke="#7c3aed" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="308.1" y="203.5" width="78.8" height="16.5" rx="3" fill="#ffffff" stroke="none" stroke-width="1.4" opacity="0.9"/>
+<text x="347.5" y="215.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7c3aed" text-anchor="middle" font-weight="normal">t 也喂给网络</text>
+</svg>

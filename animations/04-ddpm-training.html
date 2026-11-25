@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algorithm 1</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 4 章 · 一个训练样本是怎么拼出来的</h1>
+<p class="sub">配套讲义：<a href="../lessons/04-ddpm-training.html">第 4 章 · DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a>。Algorithm 1：抽 x₀（螺旋上亮起的点）、抽 t、抽 ε，闭式拼出 x_t；网络猜 ε_θ，loss = ‖ε − ε_θ‖²。下排是后验均值 μ̃ 在 x₀ 和 x_t 之间的位置。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="t">t</label><input type="range" id="t" min="1" max="1000" step="1" value="100"><span id="tv">100</span><label for="q">网络猜得多准</label><input type="range" id="q" min="0" max="1" step="0.05" value="0.6"><span id="qv">0.6</span></div>
+<p class="note">看点：① t 小时 x_t 就在 x₀ 旁边，t 大时被推得很远；② 橙色箭头是网络猜的 ε_θ，红线是误差，右边是这一项 loss；③ 下排：μ̃ = c₀·x₀ + c_t·x_t，t 越大越靠近 x_t（t = 2 时几乎在中间）；④ 播放：t = 2 → 100 → 500 → 900，最后把网络调准。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['t','q'],F=[[2,0.6],[100,0.6],[500,0.6],[900,0.6],[900,1]];
+const DAT=spiral(200,5),X0=DAT[37],EP=[0.9,-0.6],ER=[-0.7,0.5];
+function render(t,q){const a=abar(t),sa=Math.sqrt(a),sn=Math.sqrt(1-a),xt=[sa*X0[0]+sn*EP[0],sa*X0[1]+sn*EP[1]];
+ const eh=[EP[0]+(1-q)*ER[0],EP[1]+(1-q)*ER[1]],loss=(EP[0]-eh[0])**2+(EP[1]-eh[1])**2;
+ cap(`t = ${t}：x_t = √ᾱ·x₀ + √(1−ᾱ)·ε，√ᾱ = ${sa.toFixed(3)}；这一项 loss = ${loss.toFixed(3)}`);
+ frame(30,40,330,230);const m=PM(30,40,330,230,[-2.2,2.2],[-1.6,1.6]);
+ DAT.forEach(p=>{const z=m(p[0],p[1]);C(z[0],z[1],1.6,'var(--line)',1)});
+ const p0=m(X0[0],X0[1]),pt=m(xt[0],xt[1]);C(p0[0],p0[1],6,'var(--teal)',1);T('x₀',p0[0]+8,p0[1]-6,'start','num');
+ C(pt[0],pt[1],6,'var(--muted)',1);T('x_t',pt[0]+8,pt[1]-6,'start','num');
+ const S=40;AR(440,150,440+EP[0]*S,150-EP[1]*S,'var(--accent)');T('真 ε',440+EP[0]*S+6,150-EP[1]*S,'start','s');
+ AR(440,150,440+eh[0]*S,150-eh[1]*S,'var(--warm)');T('猜的 ε_θ',440+eh[0]*S+6,150-eh[1]*S+14,'start','s');
+ L(440+EP[0]*S,150-EP[1]*S,440+eh[0]*S,150-eh[1]*S,'var(--bad)',2,'4 3');
+ T(`loss = ${loss.toFixed(3)}`,560,120,'start','num');
+ const b=BETA[t-1],ap=t>1?abar(t-1):1,c0=Math.sqrt(ap)*b/(1-a),ct=Math.sqrt(1-b)*(1-ap)/(1-a);
+ L(60,310,620,310,'var(--line)',2);C(60,310,7,'var(--teal)',1);C(620,310,7,'var(--muted)',1);T('x₀',60,296,'middle','s');T('x_t',620,296,'middle','s');
+ const px=620-c0*560;C(px,310,11,'var(--warm)',.6);T(`μ̃ = ${c0.toFixed(4)}·x₀ + ${ct.toFixed(4)}·x_t`,340,345,'middle','s')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="320" viewBox="0 0 860 320">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1f2937" text-anchor="start" font-weight="bold">t 轴和 λ 轴</text>
+<text x="16.0" y="310.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">λ = ½ log SNR。橙点把 λ 均匀切成 10 份，对应到 t 上（下方小三角）：t 小的那头很密，中间和后段疏。</text>
+<line x1="80.0" y1="240.5" x2="680.0" y2="240.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="74.0" y="244.5" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="end" font-weight="normal">-5</text>
+<line x1="80.0" y1="145.2" x2="680.0" y2="145.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="74.0" y="149.2" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="end" font-weight="normal">0</text>
+<line x1="80.0" y1="69.0" x2="680.0" y2="69.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="74.0" y="73.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="end" font-weight="normal">4</text>
+<line x1="80.0" y1="50.0" x2="80.0" y2="250.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="80.0" y="265.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">1</text>
+<line x1="229.5" y1="50.0" x2="229.5" y2="250.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="229.5" y="265.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">250</text>
+<line x1="379.7" y1="50.0" x2="379.7" y2="250.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="379.7" y="265.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">500</text>
+<line x1="529.8" y1="50.0" x2="529.8" y2="250.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="529.8" y="265.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">750</text>
+<line x1="680.0" y1="50.0" x2="680.0" y2="250.0" stroke="#f0f1f3" stroke-width="1"/>
+<text x="680.0" y="265.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6b7280" text-anchor="middle" font-weight="normal">1000</text>
+<line x1="80.0" y1="250.0" x2="680.0" y2="250.0" stroke="#1f2937" stroke-width="1.3"/>
+<line x1="80.0" y1="50.0" x2="80.0" y2="250.0" stroke="#1f2937" stroke-width="1.3"/>
+<text x="380.0" y="282.0" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle" font-weight="normal">t</text>
+<text transform="translate(40.0,150.0) rotate(-90)" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#1f2937" text-anchor="middle">λ</text>
+<polyline points="80.0,57.5 83.0,78.4 86.0,87.0 89.0,92.7 92.0,97.0 95.0,100.5 98.0,103.5 101.0,106.0 104.0,108.3 107.0,110.3 110.0,112.1 113.0,113.8 116.0,115.4 119.0,116.8 122.0,118.2 125.0,119.4 128.0,120.6 131.1,121.7 134.1,122.8 137.1,123.8 140.1,124.8 143.1,125.8 146.1,126.7 149.1,127.5 152.1,128.4 155.1,129.2 158.1,129.9 161.1,130.7 164.1,131.4 167.1,132.2 170.1,132.9 173.1,133.5 176.1,134.2 179.1,134.9 182.1,135.5 185.1,136.1 188.1,136.7 191.1,137.3 194.1,137.9 197.1,138.5 200.1,139.1 203.1,139.6 206.1,140.2 209.1,140.7 212.1,141.3 215.1,141.8 218.1,142.4 221.1,142.9 224.1,143.4 227.1,143.9 230.2,144.4 233.2,144.9 236.2,145.4 239.2,145.9 242.2,146.4 245.2,146.9 248.2,147.4 251.2,147.9 254.2,148.4 257.2,148.9 260.2,149.3 263.2,149.8 266.2,150.3 269.2,150.8 272.2,151.2 275.2,151.7 278.2,152.2 281.2,152.7 284.2,153.1 287.2,153.6 290.2,154.1 293.2,154.6 296.2,155.0 299.2,155.5 302.2,156.0 305.2,156.4 308.2,156.9 311.2,157.4 314.2,157.9 317.2,158.3 320.2,158.8 323.2,159.3 326.2,159.8 329.2,160.3 332.3,160.8 335.3,161.2 338.3,161.7 341.3,162.2 344.3,162.7 347.3,163.2 350.3,163.7 353.3,164.2 356.3,164.7 359.3,165.2 362.3,165.7 365.3,166.2 368.3,166.7 371.3,167.2 374.3,167.7 377.3,168.3 380.3,168.8 383.3,169.3 386.3,169.8 389.3,170.4 392.3,170.9 395.3,171.4 398.3,172.0 401.3,172.5 404.3,173.1 407.3,173.6 410.3,174.2 413.3,174.7 416.3,175.3 419.3,175.9 422.3,176.4 425.3,177.0 428.3,177.6 431.4,178.1 434.4,178.7 437.4,179.3 440.4,179.9 443.4,180.5 446.4,181.1 449.4,181.7 452.4,182.3 455.4,182.9 458.4,183.5 461.4,184.2 464.4,184.8 467.4,185.4 470.4,186.0 473.4,186.7 476.4,187.3 479.4,188.0 482.4,188.6 485.4,189.3 488.4,189.9 491.4,190.6 494.4,191.3 497.4,191.9 500.4,192.6 503.4,193.3 506.4,194.0 509.4,194.7 512.4,195.4 515.4,196.1 518.4,196.8 521.4,197.5 524.4,198.2 527.4,198.9 530.5,199.6 533.5,200.4 536.5,201.1 539.5,201.8 542.5,202.6 545.5,203.3 548.5,204.1 551.5,204.8 554.5,205.6 557.5,206.3 560.5,207.1 563.5,207.9 566.5,208.7 569.5,209.4 572.5,210.2 575.5,211.0 578.5,211.8 581.5,212.6 584.5,213.4 587.5,214.2 590.5,215.1 593.5,215.9 596.5,216.7 599.5,217.5 602.5,218.4 605.5,219.2 608.5,220.1 611.5,220.9 614.5,221.8 617.5,222.6 620.5,223.5 623.5,224.4 626.5,225.2 629.5,226.1 632.6,227.0 635.6,227.9 638.6,228.8 641.6,229.7 644.6,230.6 647.6,231.5 650.6,232.4 653.6,233.3 656.6,234.2 659.6,235.2 662.6,236.1 665.6,237.0 668.6,238.0 671.6,238.9 674.6,239.9 677.6,240.8" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="680.0" cy="241.6" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="676.0,252.0 684.0,252.0 680.0,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="619.3" cy="223.2" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="615.3,252.0 623.3,252.0 619.3,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="551.5" cy="204.8" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="547.5,252.0 555.5,252.0 551.5,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="472.2" cy="186.4" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="468.2,252.0 476.2,252.0 472.2,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="375.5" cy="168.0" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="371.5,252.0 379.5,252.0 375.5,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="261.4" cy="149.6" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="257.4,252.0 265.4,252.0 261.4,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="162.9" cy="131.2" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="158.9,252.0 166.9,252.0 162.9,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="111.2" cy="112.7" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="107.2,252.0 115.2,252.0 111.2,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="90.2" cy="94.3" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="86.2,252.0 94.2,252.0 90.2,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="82.4" cy="75.9" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="78.4,252.0 86.4,252.0 82.4,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="80.0" cy="57.5" r="3.5" fill="#ea580c" stroke="#ea580c" stroke-width="1.4"/>
+<polygon points="76.0,252.0 84.0,252.0 80.0,245.0" fill="#ea580c" stroke="#ea580c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</svg>

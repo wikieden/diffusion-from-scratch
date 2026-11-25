@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 14 章 · 引导：让生成&quot;更像你要的那一类&quot; · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html" class="cur"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="14">第 14 章 · 引导：让生成"更像你要的那一类"</h1><div class="run"><a class="btn" href="../animations/14-guidance.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch14_guidance.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch14_guidance.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch14_guidance.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：前面生成的都是"随便一个像数据的样本"。想要"一只猫"、"一张按这句话画的图"，怎么办？为什么几乎所有文生图模型都要调一个 guidance scale？调大调小各会怎样？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/13-rectified-flow.html">第 13 章 Rectified Flow</a> · 下一章：<a href="../lessons/15-unet-ldm.html">第 15 章 U-Net 与潜空间扩散</a><br />
+对应原文：ADM <code>materials/text/papers/adm-diffusion-beats-gans-2105.05233.txt</code> Algorithm 1/2 L345–L358、式 (14) L423–L429、L444–L451；CFG <code>materials/text/papers/classifier-free-guidance-2207.12598.txt</code> Algorithm 1 L168–L175、Algorithm 2 L230–L235、式 (6) L242–L247、隐式分类器 L248–L262、实验 L300–L320、Table 1 L327–L328<br />
+本章缩写：ADM = Ablated Diffusion Model（经过消融实验改进的扩散模型，Dhariwal &amp; Nichol 2021 的模型名）；CFG = Classifier-Free Guidance（不用分类器的引导）；c = condition（条件：类别或文字）；∅ = 空条件（不给条件）；s = 分类器引导的强度（gradient scale）；w = CFG 的引导强度；<span class="arithmatex">\(p_{\text{uncond}}\)</span> = 训练时把条件丢掉的概率；Inception Score（用 Inception 网络打分：越高越清晰、越像某一类，下文直接写全称）；FID 见第 5 章。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-24">第一步：条件生成：同一个网络，多输入一个"要什么"（2026-11-24）</h3>
+<p><strong>类比：点菜。</strong> 以前厨师随便做一道菜；现在你告诉他"要川菜"，他照着做。网络从 <span class="arithmatex">\(\varepsilon_\theta(x_t, t)\)</span> 变成 <span class="arithmatex">\(\varepsilon_\theta(x_t, t, c)\)</span>，c 是类别或文字。训练数据配上标签，loss 不变。</p>
+<p><strong>无条件 = 各类按"像哪一类"加权</strong>：不给条件时，网络猜的噪声是各类条件预测按"这个 x_t 像哪一类"<span class="arithmatex">\(p(c\mid x_t)\)</span> 的加权平均。</p>
+<p><strong>例子</strong>（代码：一维两类，类 0 ~ N(−1, 0.8²)、类 1 ~ N(+1, 0.8²)，各占一半，两类有重叠；最好的网络有精确公式）。t = 300，x_t = 0.3：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p(类 0 ∣ x_t)、p(类 1 ∣ x_t)</td>
+<td>0.392、0.608</td>
+</tr>
+<tr>
+<td>ε(x_t, 类 0)</td>
+<td>0.8425</td>
+</tr>
+<tr>
+<td>ε(x_t, 类 1)</td>
+<td>−0.2987</td>
+</tr>
+<tr>
+<td>ε(x_t, 无条件) = 0.392 × 0.8425 + 0.608 × (−0.2987)</td>
+<td>0.1481</td>
+</tr>
+</tbody>
+</table>
+<p><strong>只加条件够不够</strong>：类 1 的条件生成（w = 0），样本均值 0.981、标准差 0.792，有 10.7% 的样本落在 x &lt; 0 那边（两类本来就重叠）。想要"更典型"的类 1，就需要引导。</p>
+<p><strong>一句话</strong>：条件生成 = 网络多一个输入 c；无条件预测是各类条件预测按 p(c | x_t) 的加权平均。</p>
+<h3 id="classifier-guidance2026-11-24">第二步：classifier guidance：借一个分类器往"更像这一类"推（2026-11-24）</h3>
+<p><strong>类比：画画时旁边站一个评委，一直说"再像猫一点"。</strong> 另外训练一个能看带噪图片的分类器 <span class="arithmatex">\(p_\phi(y\mid x_t)\)</span>，用它的梯度把采样往"分类器认为更像 y"的方向推。</p>
+<p><strong>公式</strong>（ADM 式 14，L426，加上强度 s）：</p>
+<div class="arithmatex">\[\hat\varepsilon(x_t) = \varepsilon_\theta(x_t) - \sqrt{1-\bar\alpha_t}\;s\,\nabla_{x_t}\log p_\phi(y\mid x_t)\]</div>
+<p>用 score 的语言（第 9 章）：score 加上 <span class="arithmatex">\(s\cdot\nabla\log p(y\mid x)\)</span>。s = 1 正好得到条件分布 <span class="arithmatex">\(p(x\mid y)\)</span> 的 score（贝叶斯公式）；s &gt; 1 相当于从 <span class="arithmatex">\(p(x)\,p(y\mid x)^s\)</span> 里采样：分类器的偏好被放大，样本更"典型"、更像这一类，但多样性下降（L444–L451）。</p>
+<p><strong>麻烦</strong>：要另外训练一个在每个噪声水平都能分类的分类器；而且用分类器的梯度推图片，有点像在做"对抗攻击"。</p>
+<p><strong>一句话</strong>：classifier guidance = 在 score 上加 s 倍的分类器梯度；s &gt; 1 放大"像这一类"的程度，代价是要另训一个看噪声图的分类器。</p>
+<h3 id="classifier-free-guidance2026-11-24">第三步：classifier-free guidance：不要分类器，自己和自己比（2026-11-24）</h3>
+<p><strong>类比：同一个厨师先做一道"随便的菜"，再做一道"川菜"，看两者差在哪，然后把差别再放大一些。</strong> 训练时以一定概率（<span class="arithmatex">\(p_{\text{uncond}}\)</span>，常用 0.1–0.2）把条件换成空 ∅（Algorithm 1，L168–L175），同一个网络就同时学会了有条件和无条件。采样时两个都算一遍，沿"条件 − 无条件"的方向多推一把。</p>
+<p><strong>公式</strong>（CFG 式 6，L247）：</p>
+<div class="arithmatex">\[\tilde\varepsilon(x_t, c) = (1 + w)\,\varepsilon_\theta(x_t, c) - w\,\varepsilon_\theta(x_t, \varnothing)\]</div>
+<p>w = 0 就是普通条件生成；w 越大推得越狠。</p>
+<p><strong>例子</strong>（接第一步，x_t = 0.3，要类 1）：</p>
+<table>
+<thead>
+<tr>
+<th>w</th>
+<th>ε̃ = (1 + w)·ε(类 1) − w·ε(无条件)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>−0.2987</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2 × (−0.2987) − 0.1481 = −0.7456</td>
+</tr>
+<tr>
+<td>3</td>
+<td>4 × (−0.2987) − 3 × 0.1481 = −1.6393</td>
+</tr>
+</tbody>
+</table>
+<p><strong>它就是一种 classifier guidance</strong>（L253–L258）：由贝叶斯公式，"隐式分类器"<span class="arithmatex">\(p(c\mid x) \propto p(x\mid c)/p(x)\)</span> 的梯度正好是"条件 score − 无条件 score"。代码里用精确的分类器做第二步的引导，和 CFG 逐位一致，只要对上刻度：</p>
+<table>
+<thead>
+<tr>
+<th>分类器引导强度 s</th>
+<th>CFG 的 w</th>
+<th>分类器引导</th>
+<th>CFG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>−0.2987</td>
+<td>−0.2987</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>−0.7456</td>
+<td>−0.7456</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3</td>
+<td>−1.6393</td>
+<td>−1.6393</td>
+</tr>
+</tbody>
+</table>
+<p>s = 1 + w：ADM 的引导是加在<strong>无条件</strong>模型上的，CFG 是加在<strong>条件</strong>模型上的，所以差 1。（真实网络里 CFG 的差值不一定是哪个分类器的梯度，L248–L252。）</p>
+<p><img alt="CFG：从无条件预测出发，沿着&quot;条件 − 无条件&quot;的方向延长" src="../figures/14-guidance-cfg.png" />
+<em>图 14-1 · 灰点是 ε(∅)，蓝点是 ε(c)；w = 0 停在蓝点，w = 3 沿同一方向再延长 3 倍到橙点</em></p>
+<p><strong>一句话</strong>：CFG 训练时随机丢掉条件，让一个网络同时会有条件、无条件；采样时 ε̃ = (1+w)ε(c) − wε(∅)，等价于用"隐式分类器"做 s = 1 + w 的引导。</p>
+<h3 id="w2026-11-24">第四步：调大 w：更像、更挤，多样性下降（2026-11-24）</h3>
+<p><strong>类比：越强调"要正宗川菜"，每道菜越像同一道。</strong></p>
+<p><strong>例子</strong>（代码：确定性 DDIM 100 步，各生成 20000 个类 1 的样本）：</p>
+<table>
+<thead>
+<tr>
+<th>w</th>
+<th>均值</th>
+<th>标准差</th>
+<th>x &gt; 0 的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0.981</td>
+<td>0.792</td>
+<td>0.893</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1.493</td>
+<td>0.575</td>
+<td>0.999</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2.068</td>
+<td>0.455</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>7</td>
+<td>2.782</td>
+<td>0.386</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>无条件</td>
+<td>−0.022</td>
+<td>1.272</td>
+<td>0.492</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="引导强度 w 越大：均值往外推、标准差变小" src="../figures/14-guidance-tradeoff.png" />
+<em>图 14-2 · w = 0 时是类 1 的真实分布 N(1, 0.8²)；w 越大，分布越窄、越往"远离类 0"的方向挪</em></p>
+<ul>
+<li>w = 1 就几乎不会生成"像类 0"的样本了（0.999），代价是标准差从 0.79 降到 0.58；</li>
+<li>w = 7 时均值跑到 2.78，比类 1 真实的均值 1 还远：引导会把样本推向"最不像其他类"的地方，不只是"最像这一类"的地方；</li>
+<li>CFG 论文在 ImageNet 上看到同样的权衡（L312–L315）：w = 0.1–0.3 时 FID 最好（多样性和质量平衡），w ≥ 4 时 Inception Score 最高（每张都很典型），FID 随 w 单调变差、Inception Score 单调变好。</li>
+</ul>
+<p><strong>两种刻度别搞混</strong>：CFG 论文写 w（w = 0 不引导）；diffusers、DiT 代码里的 guidance_scale 写 s = 1 + w（s = 1 不引导）。Stable Diffusion 常用的 guidance_scale = 7.5，就是 w = 6.5。</p>
+<p><strong>场景代码</strong>：diffusers 里 Stable Diffusion 的 CFG（diffusers 的写法；本机没装 diffusers，没跑过）：</p>
+<pre><code class="language-python">latent_in = torch.cat([latents] * 2)                                      # 同一批 x_t 复制两份
+noise_pred = unet(latent_in, t, encoder_hidden_states=torch.cat([uncond_emb, text_emb])).sample
+noise_uncond, noise_text = noise_pred.chunk(2)                            # 一份无条件、一份有条件
+noise_pred = noise_uncond + guidance_scale * (noise_text - noise_uncond)  # s = 1 + w 的写法
+</code></pre>
+<p>一次前向里把有条件、无条件拼成一个 batch 一起算：CFG 让每一步的计算量翻倍。</p>
+<p><strong>一句话</strong>：w 越大样本越典型、越集中，但多样性下降，太大还会把样本推过头；FID 最好在小 w，Inception Score 最好在大 w；注意 w 和 guidance_scale 差 1。</p>
+<h3 id="w">动画演示：拖动 w，看分布怎么变窄、往外推</h3>
+<p><img alt="引导强度" src="../animations/14-guidance.gif" /></p>
+<p>可交互版：<a href="../animations/14-guidance.html">animations/14-guidance.html</a>（滑块调 w；下拉切换"CFG / 分类器引导"刻度）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>灰色两座山是两类的真实分布，蓝色直方图是生成的"类 1"样本（第一步）；</li>
+<li>上方三个点：ε(∅)、ε(c)、ε̃，ε̃ 随 w 沿直线往外跑（第三步）；</li>
+<li>播放 w = 0 → 1 → 3 → 7：直方图变窄、往右挪，右上角是均值、标准差、x &gt; 0 的比例（第四步的表）；</li>
+<li>切到分类器引导刻度：滑块显示 s = 1 + w，直方图不变（第三步的等价）。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第三步 CFG）：某一步 ε(x_t, c) = 0.4，ε(x_t, ∅) = 0.1。w = 2 时 ε̃ 是多少？如果代码里写的是 guidance_scale = 2，ε̃ 又是多少？</p>
+<p><strong>题 2</strong>（第三步 训练）：CFG 训练时以 <span class="arithmatex">\(p_{\text{uncond}}\)</span> = 0.1 丢掉条件。如果 <span class="arithmatex">\(p_{\text{uncond}}\)</span> = 0（从不丢），采样时还能用 CFG 吗？为什么？</p>
+<p><strong>题 3</strong>（第四步 权衡）：你在做"生成机器人抓取的动作"，希望动作既符合指令、又不要每次都完全一样（方便探索）。w 应该往大调还是往小调？说说依据。</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>多给一个 c 说要什么，无条件是各类按像谁加权；<br />
+分类器引导借梯度推，s 大放大偏好，要另训看噪声的分类器；<br />
+CFG 训练随机丢条件，采样一加一减：一加 w 倍条件，减 w 倍无条件，等于 s 等于一加 w；<br />
+w 大更典型更挤，太大推过头；论文写 w，代码写一加 w。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D30（CFG 的公式、训练时怎么做、w 与 guidance_scale 的换算）、D31（分类器引导的公式、s 的含义）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ ADM（Dhariwal &amp; Nichol 2021）</td>
+<td>§4 Algorithm 1/2 L345–L358；式 (14) L420–L430</td>
+<td>分类器引导在 DDPM 和 DDIM 上的两种写法</td>
+</tr>
+<tr>
+<td>ADM</td>
+<td>§4.3 L440–L452</td>
+<td>s 的含义：p(y∣x)^s，放大分类器的偏好；质量 vs 多样性</td>
+</tr>
+<tr>
+<td>★ CFG（Ho &amp; Salimans 2022）</td>
+<td>§3 Algorithm 1/2 L165–L235；式 (6) L242–L247</td>
+<td>训练时丢条件、采样时一加一减</td>
+</tr>
+<tr>
+<td>★ CFG</td>
+<td>L248–L262</td>
+<td>隐式分类器：为什么 CFG 像分类器引导，又在哪里不同</td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>§4 L300–L330；Table 1</td>
+<td>w 与 p_uncond 的扫描：FID 最好在 w = 0.1–0.3，Inception Score 随 w 增大</td>
+</tr>
+<tr>
+<td>LDM（<code>transformer-deep-dive/materials/text/papers/latent-diffusion-2112.10752.txt</code>）</td>
+<td>L369–L370</td>
+<td>LDM-4-G：在潜空间扩散上用 CFG</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>贝叶斯公式拆 score</strong>：<span class="arithmatex">\(\nabla\log p(x\mid y) = \nabla\log p(x) + \nabla\log p(y\mid x)\)</span>（<span class="arithmatex">\(\nabla\log p(y)\)</span> 和 x 无关，为 0）。分类器引导就是把第二项乘上 s。</li>
+<li><strong>隐式分类器</strong>：<span class="arithmatex">\(p(c\mid x) = p(x\mid c)p(c)/p(x)\)</span>，所以 <span class="arithmatex">\(\nabla\log p(c\mid x) = \nabla\log p(x\mid c) - \nabla\log p(x)\)</span>，即"条件 score − 无条件 score"。CFG 的 <span class="arithmatex">\((1+w)s_c - w s_u = s_c + w(s_c - s_u)\)</span>。</li>
+<li><strong>score 和 ε 的符号</strong>：score <span class="arithmatex">\(= -\varepsilon/\sqrt{1-\bar\alpha}\)</span>（第 9 章），所以 ADM 式 14 里是"减"分类器梯度。</li>
+<li><strong>为什么会推过头</strong>：引导后的分布 ∝ <span class="arithmatex">\(p(x\mid c)\,p(c\mid x)^w\)</span>；<span class="arithmatex">\(p(c\mid x)\)</span> 在远离其他类的地方接近 1 且一直增大，乘上高次方以后，分布被推向"离其他类最远"的尾巴。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\hat\varepsilon = \varepsilon_\theta(x_t) - \sqrt{1-\bar\alpha_t}\,s\,\nabla\log p_\phi(y\mid x_t)\)</span></td>
+<td>分类器引导</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tilde\varepsilon = (1+w)\varepsilon_\theta(x_t, c) - w\,\varepsilon_\theta(x_t, \varnothing)\)</span></td>
+<td>CFG</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(s = 1 + w\)</span></td>
+<td>两种刻度的换算</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\nabla\log p(c\mid x) = \nabla\log p(x\mid c) - \nabla\log p(x)\)</span></td>
+<td>隐式分类器</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch14_guidance.py</code>，配套测试 <code>tests/test_ch14.py</code>。一维两类数据，条件 / 无条件的最好预测都用精确公式，不训练网络：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch14_guidance.py  
+uv run pytest tests/test_ch14.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 无条件 = 加权</td>
+<td><span class="arithmatex">\(\sum_c p(c\mid x_t)\varepsilon(x_t, c)\)</span></td>
+<td><code>eps_uncond(x, ab)</code></td>
+<td>0.1481</td>
+</tr>
+<tr>
+<td>第二步 分类器引导</td>
+<td>ADM 式 (14)</td>
+<td><code>eps_classifier_guided(x, ab, 1, s)</code></td>
+<td>s = 2：−0.7456</td>
+</tr>
+<tr>
+<td>第三步 CFG</td>
+<td>式 (6)</td>
+<td><code>eps_cfg(x, ab, 1, w)</code></td>
+<td>w = 1：−0.7456</td>
+</tr>
+<tr>
+<td>第四步 扫 w</td>
+<td>DDIM 100 步</td>
+<td><code>ddim_sample(lambda ...: eps_cfg(..., w))</code></td>
+<td>w = 3：均值 2.068，标准差 0.455</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">p = posterior_y(x, ab)                                         # 这个 x_t 像哪一类（&quot;分类器&quot;）
+eps_u = p[0] * eps_cond(x, ab, 0) + p[1] * eps_cond(x, ab, 1)  # 无条件 = 按归属加权
+eps_g = (1 + w) * eps_cond(x, ab, 1) - w * eps_u               # CFG
+x.requires_grad_(True); torch.log(posterior_y(x, ab)[y]).sum().backward()   # 分类器梯度 ∇ log p(y | x_t)
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>分类器梯度用 autograd 求</strong>：<code>classifier_grad</code> 对 <span class="arithmatex">\(\log p(y\mid x_t)\)</span> 反向传播拿到 ∇。真实的 ADM 也这样做，只是分类器是一个神经网络，每一步都要多一次前向 + 反向。</li>
+<li><strong>CFG 每步要算两次网络</strong>：代码里 <code>eps_cfg</code> 调了 <code>eps_cond</code> 和 <code>eps_uncond</code>。真实实现把两份拼成一个 batch 一起算（见第四步的场景代码），计算量还是翻倍。</li>
+<li><strong>两类重叠时 w = 0 也会"跑错类"</strong>：类 1 的条件分布本身就有 10.7% 落在 x &lt; 0。这不是模型错了，是数据本来就重叠；引导是在故意偏离真实的条件分布。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>SD</code> 从 0.8 改成 0.3（两类几乎不重叠），再扫一遍 w，看标准差还降不降。</li>
+<li>让 w 取负数（比如 −0.5），看生成的样本会怎样（提示：更多样，还是更像另一类？）。</li>
+</ul><nav class="pager"><a href="13-rectified-flow.html">← 第 13 章 · Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="15-unet-ldm.html">第 15 章 · U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

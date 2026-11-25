@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 章 · 墨水滴进水里，再倒放：扩散模型的核心想法 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html" class="cur"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="1">第 1 章 · 墨水滴进水里，再倒放：扩散模型的核心想法</h1><div class="run"><a class="btn" href="../animations/01-ink-in-water.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch01_ink_in_water.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch01_ink_in_water.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch01_ink_in_water.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：生成模型要做什么？扩散模型为什么要绕一圈：先把图片变成雪花噪声，再学着一步步变回来？<br />
+讲解日期：2026-11-06 · 下一章：<a href="../lessons/02-vae.html">第 2 章 VAE</a><br />
+本章缩写：DDPM = Denoising Diffusion Probabilistic Models（去噪 / 扩散 / 概率 / 模型，Ho et al. 2020）；<span class="arithmatex">\(T\)</span> = 总步数（T = time steps）；<span class="arithmatex">\(x_t\)</span> = 第 t 步的图（<span class="arithmatex">\(x_0\)</span> 原图，<span class="arithmatex">\(x_T\)</span> 纯噪声）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a><br />
+对应原文：DDPM <code>transformer-deep-dive/materials/text/papers/ddpm-2006.11239.txt</code> §1 L62–L67、§4 L317–L320、L423–L429</p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-11-06">第一步：生成 = 从雪花走回图片，一次只走一小步（2026-11-06）</h3>
+<p><strong>生成模型要做什么</strong>：给它看 1 万张猫的照片，让它画一张<strong>没见过的</strong>新猫。不是从 1 万张里挑一张复制，而是"像猫，但是新的"。</p>
+<p><strong>把图片看成一个点</strong>：一张 64×64 的彩色图，每个像素 3 个数（红绿蓝），一共 <span class="arithmatex">\(64 \times 64 \times 3 = 12288\)</span> 个数。在所有可能的"12288 个数"里，随手抓一组，几乎一定是电视雪花；看起来像猫的组合只占极小的一块。</p>
+<p>想象一个简化版：每张"图"只有 <strong>2 个数</strong>，就能画成平面上的一个点。1 万张猫图 = 平面上 1 万个点，它们不是乱撒的，而是挤成某个形状（动画里是一条螺旋）。生成新猫 = <strong>在这个形状上找一个新的点</strong>。</p>
+<p><strong>难在哪</strong>：从一个随机点（雪花）<strong>一步</strong>跳到螺旋上，网络得一口气学会"雪花 → 猫"，太难了。</p>
+<p><strong>扩散模型的想法：墨水滴进水里。</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>正着放：墨水散开</th>
+<th>倒着放：墨水聚回一滴</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对应</td>
+<td>往图片里一点点加噪声（<strong>前向过程</strong>）</td>
+<td>从噪声一点点去掉噪声（<strong>反向过程</strong>）</td>
+</tr>
+<tr>
+<td>要不要学</td>
+<td>不用学，按固定规则加就行</td>
+<td><strong>要学</strong>：这是神经网络的活</td>
+</tr>
+<tr>
+<td>走多少步</td>
+<td>DDPM 用 <span class="arithmatex">\(T = 1000\)</span> 步（L317）</td>
+<td>同样 1000 步倒着走</td>
+</tr>
+<tr>
+<td>终点</td>
+<td>一团纯雪花，看不出原来是什么</td>
+<td>一张新图</td>
+</tr>
+</tbody>
+</table>
+<p>关键是"<strong>一次只走一小步</strong>"：每步只加一点点噪声，倒过来每步也只需要去掉一点点。"雪花 → 猫"一步做不到，但"<strong>稍微糊一点的猫 → 稍微清楚一点的猫</strong>"这一小步，网络能学会。1000 个容易的小步连起来，就完成了那个难的大步。</p>
+<p><strong>名字从哪来</strong>："扩散"（diffusion）就是物理里墨水在水里散开的那个词。DDPM 原文（L64–L67）说：扩散模型是一条学出来的链，它的每一步被训练成去<strong>倒放</strong>一个扩散过程，而那个扩散过程会逐步往数据里加噪声，直到信号被完全破坏。</p>
+<p><img alt="一张图就是一个点：64×64×3 = 12288 个数；玩具版只有 2 个数，画在平面上" src="../figures/01-ink-in-water-point.png" />
+<em>图 1-1 · 左：一张小图摊开成 12288 个数；右：玩具版每张"图"只有 2 个数，600 张图在平面上排成一条螺旋</em></p>
+<p><img alt="正着放不用学，倒着放要学：1000 小步" src="../figures/01-ink-in-water-flow.png" />
+<em>图 1-2 · 上排从左到右是前向加噪（规则写死）；下排从右到左是反向去噪（网络学的）；每一格只差一小步</em></p>
+<p><strong>一句话</strong>：加噪不用学，倒着去噪要学；把"雪花 → 图片"这个难的大步拆成 1000 个"去掉一点点噪声"的小步。</p>
+<h3 id="_2">动画演示：螺旋点云散开，再倒放回来</h3>
+<p><img alt="墨水倒放" src="../animations/01-ink-in-water.gif" /></p>
+<p>可交互版：<a href="../animations/01-ink-in-water.html">animations/01-ink-in-water.html</a>（要能点按钮、拖滑块，需要用本地服务打开，见 <a href="../animations/index.html">animations/README.md</a>"跑起来看"；滑块拖的是第几步 <span class="arithmatex">\(t\)</span>，0 = 原图，1000 = 纯噪声）。</p>
+<p>每个点是一张"只有 2 个数的图"，600 张图排成一条螺旋（= 我们见过的猫）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>前半段（正着放）：<span class="arithmatex">\(t\)</span> 从 0 走到 1000，螺旋慢慢糊掉，最后变成一团圆圆的雪花，看不出原来的形状；</li>
+<li>前 50 步螺旋还看得清，100 步左右圈和圈就糊到一起了：每步只加一点点，但一点点会累积；</li>
+<li>后半段（倒着放）：从雪花一步步聚回螺旋。这是要训练网络去做的事；</li>
+<li>注意：动画里的倒放是"录像倒带"，每个点回到它自己原来的位置。真正的模型是从<strong>新的</strong>雪花出发，走到螺旋上<strong>新的</strong>位置（= 新猫）。怎么学会倒着走，后面几章讲。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>：扩散模型为什么不让网络一步把雪花变成图片，而要拆成 1000 小步？</p>
+<p><strong>作答</strong>（2026-11-19）："加噪点是根据已有的去加，分成 1000 步噪更合理，并且反向作为过程可以供神经网络去学习"。◐（结论对，没说出为什么合理）</p>
+<p><strong>点评</strong>：拆成 1000 步是对的，但关键原因是<strong>每一小步的难度</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>一步到位</th>
+<th>拆成 1000 小步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>网络每次要做的事</td>
+<td>从一团雪花直接变出一只猫</td>
+<td>把"稍微糊一点的猫"变成"稍微清楚一点的猫"</td>
+</tr>
+<tr>
+<td>难度</td>
+<td>太难，学不会</td>
+<td>每步只去掉一点点噪声，容易学</td>
+</tr>
+</tbody>
+</table>
+<p>难的大步拆成很多容易的小步，这才是"更合理"的理由。已加入卡片 D05。</p>
+<p><strong>题 2</strong>："加噪"和"去噪"两个方向，哪个需要神经网络去学？为什么另一个不用学？</p>
+<p><strong>作答</strong>（2026-11-19）："加噪不要学，去噪要，原因不知道"。◐（方向对，原因没答出）</p>
+<p><strong>点评</strong>：方向完全对。原因用<strong>弄乱房间 vs 收拾房间</strong>来想：</p>
+<ul>
+<li><strong>弄乱</strong>不需要任何知识，东西随手一扔就行；<strong>收拾</strong>要知道每样东西该放哪，这只能从见过很多整齐的房间里学来。</li>
+<li><strong>加噪</strong> = 弄乱：往每个数上加一个随机数，噪声大小按事先定好的表（DDPM L318–L319：每步从 <span class="arithmatex">\(10^{-4}\)</span> 涨到 0.02）。全程不需要知道猫长什么样，所以规则写死，不用学。</li>
+<li><strong>去噪</strong> = 收拾：看到一张有点糊的图，要判断"往哪个方向改才更像猫"，必须知道猫长什么样。这种知识只能从 1 万张猫图里学出来，所以要训练神经网络。</li>
+</ul>
+<p>一句话：加噪只要会扔随机数，不需要懂猫；去噪得知道"猫长什么样"，只能学。已加入卡片 D06。</p>
+<p><strong>题 2 再练</strong>：把一张清楚的猫图弄糊，需要知道猫长什么样吗？反过来，把一张糊的猫图变清楚呢？各用一句话说为什么。</p>
+<p><strong>作答</strong>（2026-11-19）："不需要，反之需要"。✓（结论对；"为什么"没写）</p>
+<p><strong>点评</strong>：对。补上两句理由：弄糊只要往每个数上加随机数，猫长什么样不影响怎么加；变清楚得知道"往哪改才更像猫"，这只能从大量猫图里学。D06 补一条复习记录。</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>墨水散开不用学，倒着聚回才要学；<br />
+一步到位学不会，一千小步各去一点。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<ul>
+<li>D05（为什么拆成 1000 小步：难的大步拆成容易的小步）</li>
+<li>D06（为什么加噪不用学、去噪要学：弄乱不需要知识，收拾要知道猫长什么样）</li>
+</ul>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。<br />
+DDPM 的文本版在 <code>transformer-deep-dive/materials/text/papers/</code>，其余在本专题 <code>diffusion-models/materials/text/papers/</code>；表里的行号就是指文本版。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ DDPM（Ho et al. 2020）</td>
+<td>§1 L62–L67</td>
+<td>本章原文：扩散模型 = 学出来的链，倒放一个逐步加噪、直到信号被破坏的过程</td>
+</tr>
+<tr>
+<td>★ DDPM</td>
+<td>§4 L317–L320</td>
+<td><span class="arithmatex">\(T = 1000\)</span>；每步噪声大小 <span class="arithmatex">\(\beta_t\)</span> 从 <span class="arithmatex">\(10^{-4}\)</span> 线性涨到 <span class="arithmatex">\(0.02\)</span>，"每步只加一点点"的具体数字（DDPM 那一章会用到）</td>
+</tr>
+<tr>
+<td>DDPM</td>
+<td>§4 "Progressive generation" L423–L429、Figure 6</td>
+<td>倒着走时先出现大轮廓，细节最后出现：对应动画后半段螺旋先聚出大形状</td>
+</tr>
+<tr>
+<td>Luo 2022，Understanding Diffusion Models: A Unified Perspective（<code>materials/text/papers/luo-understanding-diffusion-unified-2208.11970.txt</code>）</td>
+<td>§1 引言</td>
+<td>用一篇教程把生成模型的几大家族（GAN、VAE、自回归、扩散）放在一起比较</td>
+</tr>
+<tr>
+<td>Sohl-Dickstein et al. 2015（<code>materials/text/papers/sohl-dickstein-nonequilibrium-thermodynamics-1503.03585.txt</code>）</td>
+<td>摘要、§1</td>
+<td>"倒放扩散过程"的最早出处，物理里的非平衡热力学（DDPM L15 提到的灵感来源）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>数据分布</strong>：把所有猫图看成从某个分布 <span class="arithmatex">\(p_{\text{data}}(x)\)</span> 里抽出来的样本；生成模型的目标是学会<strong>从 <span class="arithmatex">\(p_{\text{data}}\)</span> 里抽新样本</strong>。本章的"螺旋形状"就是 2 维的 <span class="arithmatex">\(p_{\text{data}}\)</span>。</li>
+<li><strong>前向过程（不用学）</strong>：<span class="arithmatex">\(x_0\)</span>（原图）→ <span class="arithmatex">\(x_1\)</span> → … → <span class="arithmatex">\(x_T\)</span>（雪花），每步加一点高斯噪声，记作 <span class="arithmatex">\(q(x_t \mid x_{t-1})\)</span>。</li>
+<li><strong>反向过程（要学）</strong>：<span class="arithmatex">\(x_T\)</span> → … → <span class="arithmatex">\(x_0\)</span>，每步由网络给出，记作 <span class="arithmatex">\(p_\theta(x_{t-1} \mid x_t)\)</span>，<span class="arithmatex">\(\theta\)</span> 是网络参数。</li>
+<li>以上三个符号本章只认个脸，DDPM 那一章起逐个展开（第 2 章先讲 VAE，它是这套写法的前身）。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式 / 数字</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(64 \times 64 \times 3 = 12288\)</span></td>
+<td>一张小彩色图 = 一个 12288 维的点</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_0 \to x_1 \to \cdots \to x_T\)</span></td>
+<td>前向：加噪，不用学</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_T \to \cdots \to x_0\)</span></td>
+<td>反向：去噪，要学</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(T = 1000\)</span></td>
+<td>DDPM 的步数（L317）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch01_ink_in_water.py</code>，配套测试 <code>tests/test_ch01.py</code>。只演示"正着放"（加噪不用学），不需要 GPU：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch01_ink_in_water.py  
+uv run pytest tests/test_ch01.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一张图是一个点</td>
+<td>64 × 64 × 3</td>
+<td><code>PIXELS</code></td>
+<td>12288</td>
+</tr>
+<tr>
+<td>每步加多少</td>
+<td>β 从 10⁻⁴ 到 0.02</td>
+<td><code>torch.linspace(1e-4, 0.02, 1000)</code></td>
+<td>β₁ = 1e-4，β₁₀₀₀ = 0.02</td>
+</tr>
+<tr>
+<td>一小步一小步加噪</td>
+<td>先缩一点、再加一点</td>
+<td><code>add_noise_steps(x0, t)</code></td>
+<td>t = 100 时点平均挪了 0.424</td>
+</tr>
+<tr>
+<td>终点是雪花</td>
+<td>N(0, 1)</td>
+<td><code>add_noise_steps(x0, 1000)</code></td>
+<td>均值约 0，标准差约 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">for t in range(steps):
+    b = float(BETAS[t])                                                     # 这一步加多少噪声
+    x = math.sqrt(1 - b) * x + math.sqrt(b) * torch.randn(x.shape, generator=g)   # 缩一点，加一点
+</code></pre>
+<p><strong>代码里才看得到的两件事</strong>：</p>
+<ol>
+<li><strong>为什么先乘 √(1 − β)</strong>：只加不缩的话，加 1000 次以后点会越散越开；先缩一点再加，散布最后停在 1（第 3 章细讲）。代码里散布从 0.674 走到 0.999。</li>
+<li><strong>加噪全程不看"猫长什么样"</strong>：<code>add_noise_steps</code> 只用到 β 和随机数，和螺旋的形状无关，这就是"加噪不用学"。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 β 的终点从 0.02 改成 0.002，加 1000 步以后还像雪花吗？</li>
+<li>打印 t = 30、60、90 时点平均挪了多少，看看大约在哪一步圈和圈开始糊到一起。</li>
+</ul><nav class="pager"><span></span><a href="02-vae.html">第 2 章 · VAE：把图压成一团雾，再从雾里还原 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

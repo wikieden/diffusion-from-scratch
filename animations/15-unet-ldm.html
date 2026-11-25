@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U-Net 与 LDM</title><link rel="stylesheet" href="anim.css">
+<style>svg text.cap{font-size:15px;font-weight:500}svg text.num{font-size:15px;font-weight:600}svg text.s{font-size:12px}</style></head>
+<body><main>
+<h1>第 15 章 · 一张图走一遍 U-Net 和 LDM</h1>
+<p class="sub">配套讲义：<a href="../lessons/15-unet-ldm.html">第 15 章 · U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a>。上半：小 U-Net 的一次前向，方块按顺序亮起，跳连在上采样时接上；橙色小方块是 t 的嵌入加进来的地方。下半：LDM 全流程，拖 f 看潜空间有多大。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="s">U-Net 走到第几步</label><input type="range" id="s" min="0" max="6" step="1" value="0"><span id="sv">0</span><label for="f">下采样倍数 f</label><select id="f"><option value="1">1（像素）</option><option value="4">4</option><option value="8">8（SD v1）</option><option value="16">16</option></select></div>
+<p class="note">看点：① 下采样路越走越小（32 → 16 → 8），上采样路放大回来；② 第 4、5 步时绿色虚线（跳连）亮起：同尺寸的细节直接拼过来；③ 拖 f：z 的格子变少，右边"注意力位置数"按平方变化。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+function R(x,y,w,h,col,op){return el('rect',{x,y,width:Math.max(w,1),height:Math.max(h,1),rx:3,fill:col,opacity:op??.75},sv)}
+function T(s,x,y,a,c){return txt(s,{x,y,'text-anchor':a||'start',class:c||'m'},sv)}
+function C(x,y,r,col,op){return el('circle',{cx:x,cy:y,r,fill:col,opacity:op??.8},sv)}
+function L(x1,y1,x2,y2,col,w,dash){return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w||1.5,'stroke-dasharray':dash||''},sv)}
+function P(pts,col,w,dash){return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':w||2,'stroke-dasharray':dash||'','stroke-linejoin':'round'},sv)}
+function AR(x1,y1,x2,y2,col,w){L(x1,y1,x2,y2,col,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=7;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45)],[x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45)]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:col},sv)}
+function cap(s){T(s,340,24,'middle','cap')}
+function PM(x0,y0,w,h,xr,yr){return (x,y)=>[x0+(x-xr[0])/(xr[1]-xr[0])*w,y0+h-(y-yr[0])/(yr[1]-yr[0])*h]}
+function CL(m,x0,y0,w,h){return (a,b)=>{const q=m(a,b);return[Math.min(Math.max(q[0],x0),x0+w),Math.min(Math.max(q[1],y0),y0+h)]}}
+function frame(x0,y0,w,h){el('rect',{x:x0,y:y0,width:w,height:h,fill:'none',stroke:'var(--line)','stroke-width':1},sv)}
+const BETA=[],AB=[];{let a=1;for(let i=0;i<1000;i++){const b=1e-4+(0.02-1e-4)*i/999;BETA.push(b);a*=1-b;AB.push(a)}}
+const abar=t=>t<=0?1:AB[Math.min(Math.round(t),1000)-1];
+function spiral(n,s){seed(s||5);const p=[];for(let i=0;i<n;i++){const th=1.5*Math.PI*(1+2*rnd());p.push([th*Math.cos(th)/10,th*Math.sin(th)/10])}return p}
+function noise(n,s){seed(s||9);const p=[];for(let i=0;i<n;i++)p.push([gauss(),gauss()]);return p}
+const MEMO={};function memo(k,f){if(!(k in MEMO))MEMO[k]=f();return MEMO[k]}
+const GET=ids=>ids.map(i=>{const e=$(i);return e.type==='checkbox'?+e.checked:+e.value});
+function SET(ids,v){ids.forEach((i,k)=>{const e=$(i);if(e.type==='checkbox')e.checked=!!v[k];else e.value=v[k];const o=$(i+'v');if(o)o.textContent=(+v[k]).toString()})}
+const IDS=['s','f'],F=[[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,8],[6,1],[6,4],[6,16]];
+const BX=[['输入 3×32×32',30,40],['下1 32×32×32',70,85],['下2 64×16×16',140,130],['中 64×8×8',275,170],['上2 32×16×16',410,130],['上1 32×32×32',480,85],['输出 3×32×32',520,40]];
+function render(s,f){const C4={1:3,4:3,8:4,16:16}[f],side=512/f,num=side*side*C4,pos=side*side;
+ cap(`U-Net 第 ${s} 步；LDM f = ${f}：z = ${side}×${side}×${C4}，少 ${(512*512*3/num).toFixed(0)} 倍`);
+ BX.forEach(([n,x,y],i)=>{R(x,y,130,30,i<=s?(i==3?'var(--purple)':'var(--accent)'):'var(--line)',i<=s?.8:.4);T(n,x+65,y+20,'middle','s');if(i>0&&i<6)R(x+120,y-5,10,10,'var(--warm)',i<=s?.9:.3);
+  if(i>0&&i<=s){const p=BX[i-1];if(i<=3)L(p[1]+65,p[2]+30,x+65,y,'var(--muted)',1.2);else L(p[1]+65,p[2],x+65,y+30,'var(--muted)',1.2)}});
+ if(s>=4)L(270,145,410,145,'var(--good)',2,'5 4');if(s>=5)L(200,100,480,100,'var(--good)',2,'5 4');
+ const y=250;[['图片 512×512×3',30],['编码器 E',165],[`z ${side}×${side}×${C4}`,285],['解码器 D',425],['图片',545]].forEach(([n,x],i)=>{R(x,y,i==2?120:105,40,i==2?'var(--accent)':i%2?'var(--purple)':'var(--line)',.7);T(n,x+(i==2?60:52),y+25,'middle','s');if(i<4)AR(x+(i==2?120:105),y+20,x+(i==1?120:i==2?140:120),y+20,'var(--muted)')});
+ T(`自注意力的位置数 ${pos.toLocaleString()}，分数矩阵 ${(pos*pos).toLocaleString()} 个数`,340,320,'middle','num')}
+let k=0,custom=null;
+function draw(){clear(sv);const v=custom||F[k];SET(IDS,v);render(...v)}
+function reset(){k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;draw();return true}if(k>=F.length-1)return false;k++;draw();return true}
+IDS.forEach(i=>{const e=$(i);const f=()=>{ANIM.stop();custom=GET(IDS);draw()};e.oninput=f;e.onchange=f});
+setupPlayer({captureSeed:1,reset,next},1600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

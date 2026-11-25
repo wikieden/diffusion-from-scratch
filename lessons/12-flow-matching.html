@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 12 章 · Flow Matching：噪声和数据之间连一条直线，网络学速度 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html" class="cur"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="12-flow-matching">第 12 章 · Flow Matching：噪声和数据之间连一条直线，网络学速度</h1><div class="run"><a class="btn" href="../animations/12-flow-matching.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch12_flow_matching.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch12_flow_matching.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch12_flow_matching.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：前面几章都在"先定一个加噪过程，再想办法倒着走"。能不能反过来，直接规定"噪声怎么走到数据"，让网络学这条路上每一点的速度？SD3、π0 用的 flow matching 就是这个思路。<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/11-edm.html">第 11 章 EDM</a> · 下一章：<a href="../lessons/13-rectified-flow.html">第 13 章 Rectified Flow 与 reflow</a><br />
+对应原文：Flow Matching <code>materials/text/papers/flow-matching-2210.02747.txt</code> 式 (5) L140–L146、§3 边缘 / 条件路径 L155–L219、式 (9) 与定理 2 L205–L219、§4.1 OT 路径 式 (20)–(23) L325–L352；Rectified Flow <code>transformer-deep-dive/materials/text/papers/rectified-flow-2209.03003.txt</code> 式 (1) L150–L160<br />
+本章缩写：FM = Flow Matching（流 / 匹配）；CFM = Conditional Flow Matching（条件流匹配）；v = velocity（速度）；<span class="arithmatex">\(v_\theta(x, t)\)</span> = 网络猜的速度；<span class="arithmatex">\(u_t\)</span> = 目标速度场；OT = Optimal Transport（最优 / 传输：把一堆东西搬到另一堆，总搬运距离最短）；CNF = Continuous Normalizing Flow（连续 / 归一化 / 流：用 ODE 把一个分布变成另一个分布的生成模型）；σ_min = 终点保留的一点点宽度。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="x_t-1-tx0-tx12026-11-24">第一步：连一条直线：x_t = (1 − t)·x₀ + t·x₁（2026-11-24）</h3>
+<p><strong>类比：从起点到终点拉一根绳子，匀速走过去。</strong> 第 1 章说生成 = 从雪花走到图片。之前的扩散模型走的是"先缩一点再加一点噪声"倒过来的弯路；flow matching 直接规定：噪声点 x₀ 和数据点 x₁ 之间走直线。</p>
+<p><strong>约定</strong>：本章跟 Lipman / Rectified Flow 一样，<strong>t = 0 是噪声，t = 1 是数据</strong>（和 DDPM 的 t 方向相反；SD3、π0 又反过来，第四步说）。</p>
+<p><strong>公式</strong>（Rectified Flow 式 1，L157；Lipman 式 22 取 σ_min = 0）：</p>
+<div class="arithmatex">\[x_t = (1-t)\,x_0 + t\,x_1,\qquad \frac{dx_t}{dt} = x_1 - x_0\]</div>
+<p>沿这条直线，速度处处相同，就是"终点减起点"。</p>
+<p><strong>例子</strong>（编的）：噪声 x₀ = [0.2, −1.0]，数据 x₁ = [1.0, 0.5]：</p>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>x_t</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>[0.2, −1.0]</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td>0.7 × [0.2, −1.0] + 0.3 × [1.0, 0.5] = [0.44, −0.55]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>[1.0, 0.5]</td>
+</tr>
+</tbody>
+</table>
+<p>速度 v = x₁ − x₀ = [0.8, 1.5]，三个时刻都一样。</p>
+<p><img alt="噪声点和数据点之间连直线：每条线上速度不变" src="../figures/12-flow-matching-paths.png" />
+<em>图 12-1 · 左边一团是噪声 x₀，右边螺旋是数据 x₁；随便配对，每一对之间一条直线</em></p>
+<p><strong>一句话</strong>：flow matching 规定噪声 x₀ 到数据 x₁ 走直线 x_t = (1−t)x₀ + t x₁，这条线上的速度恒为 x₁ − x₀。</p>
+<h3 id="x_t-t-x1-x02026-11-24">第二步：训练：网络看 (x_t, t)，猜 x₁ − x₀（2026-11-24）</h3>
+<p><strong>类比：教新司机，每次随机给他一个路段和时刻，问他"这时候该往哪开、开多快"。</strong> 训练时我们知道这一对 (x₀, x₁)，标准答案就是 x₁ − x₀。</p>
+<p><strong>公式</strong>（条件 flow matching，Lipman 式 23，L352，σ_min = 0）：</p>
+<div class="arithmatex">\[\mathcal L_{\text{CFM}}(\theta) = \mathbb E_{t, x_0, x_1}\big\|v_\theta(x_t, t) - (x_1 - x_0)\big\|^2,\quad t\sim U(0, 1)\]</div>
+<p>训练一步：抽数据 x₁、抽噪声 x₀、抽 t，拼出 x_t，让网络猜 x₁ − x₀，平方误差。和第 4 章的 Algorithm 1 几乎一模一样，只是目标从"噪声 ε"换成了"速度 x₁ − x₀"。</p>
+<p><strong>例子</strong>（代码：和第 4 章同一个 MLP、同样的训练设置，螺旋数据）：</p>
+<table>
+<thead>
+<tr>
+<th>训练步</th>
+<th>平均 loss（每 500 步）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–500</td>
+<td>2.152</td>
+</tr>
+<tr>
+<td>3501–4000</td>
+<td>1.936</td>
+</tr>
+</tbody>
+</table>
+<p>loss 几乎没怎么降，停在 1.9 附近：这是正常的，第四步解释。</p>
+<p><strong>生成</strong>：从噪声 x₀ 出发，按网络给的速度用欧拉法走 N 步：<span class="arithmatex">\(x \leftarrow x + \frac1N v_\theta(x, t)\)</span>。</p>
+<table>
+<thead>
+<tr>
+<th>步数</th>
+<th>离螺旋的平均距离</th>
+<th>对比：第 7 章 DDIM 同样步数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>0.015</td>
+<td>0.038</td>
+</tr>
+<tr>
+<td>20</td>
+<td>0.018</td>
+<td>0.059</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0.084</td>
+<td>0.183</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.384</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>同样的小网络、同样的训练步数，flow matching 在 20 步时就几乎和 100 步一样好；1 步不行（0.384 和纯噪声差不多），下一章解释为什么。</p>
+<p><img alt="步数 vs 生成质量：flow matching 和 DDIM" src="../figures/12-flow-matching-steps.png" />
+<em>图 12-2 · 横轴步数（对数），纵轴离螺旋的距离；flow matching（橙）在 20 步就到底，DDIM（蓝）还在下降</em></p>
+<p><strong>一句话</strong>：训练 = 抽 x₀、x₁、t，拼出 x_t，让网络猜 x₁ − x₀；生成 = 从噪声沿网络给的速度走。</p>
+<h3 id="2026-11-24">第三步：只用"一对一"的目标，为什么学得到整体的流（2026-11-24）</h3>
+<p><strong>类比：每个学生只知道自己家到学校的直线，但交通部门要的是"每个路口该往哪走"的总规划。</strong> 真正想学的是<strong>边缘速度场</strong> <span class="arithmatex">\(u_t(x)\)</span>：在 t 时刻位置 x 处，所有经过这里的路线平均往哪走（Lipman 式 5，L142）。它直接算不出来（L146、L205–L206），因为要对所有数据积分。</p>
+<p><strong>Lipman 的定理 2</strong>（L211–L216）：用每一对自己的目标 x₁ − x₀ 训练（CFM，式 9），和用算不出来的边缘速度场训练（FM，式 5），<strong>梯度完全一样</strong>。所以只要每次随便配一对、按那一对的直线去学，网络最后学到的就是平均意义上的整体速度场。</p>
+<p><strong>一句话</strong>：网络在每个 (x, t) 学到的是"所有经过这里的直线速度的平均"；Lipman 证明用一对一的目标训练和用整体目标训练梯度相同。</p>
+<h3 id="loss-02026-11-24">第四步：loss 降不到 0：同一点、同一时刻，路线有好多条（2026-11-24）</h3>
+<p><strong>类比：十字路口有很多车各奔东西，路口的交警只能指一个方向。</strong> 很多对 (x₀, x₁) 的直线会经过同一个位置 x_t，速度各不相同；网络在这一点只能给一个答案，最好的答案就是它们的平均，剩下的分歧就是 loss 的底。</p>
+<p><strong>例子</strong>（代码：t = 0.5 时经过原点附近 0.05 以内的直线）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>经过的直线条数</td>
+<td>633</td>
+</tr>
+<tr>
+<td>它们速度的标准差</td>
+<td>[1.223, 1.300]</td>
+</tr>
+<tr>
+<td>它们速度的平均</td>
+<td>[0.387, −0.006]</td>
+</tr>
+<tr>
+<td>网络在原点猜的速度</td>
+<td>[0.299, 0.021]</td>
+</tr>
+</tbody>
+</table>
+<p>速度的标准差有 1.2 以上：这些直线方向五花八门，平方误差的底大约就是这个方差，所以 loss 停在 1.9 附近。网络猜的接近平均。</p>
+<p><strong>这和"1 步不行"是一回事</strong>：网络给的是平均速度，平均以后的轨迹不再是直线，而是弯的（第 13 章）。弯路只走 1 步，必然走偏。</p>
+<p><strong>场景代码</strong>：LeRobot 里 π0 的训练（<code>vla-deep-dive/materials/code/lerobot/repo/src/lerobot/policies/common/flow_matching.py</code> L202–L203、L247–L250；<code>pi0/modeling_pi0.py</code> L615、L660），注意 π0 用的是<strong>噪声在 t = 1</strong> 的约定：</p>
+<pre><code class="language-python"># flow_matching.py：两种约定，方向相反
+#   NOISE_AT_ONE:  x_t = t * noise + (1 - t) * actions，v = noise - actions   ← π0、SD3 用这个
+#   NOISE_AT_ZERO: x_t = (1 - t) * noise + t * actions，v = actions - noise   ← 本章、Lipman 用这个
+x_t, u_t, _ = make_flow_matching_inputs(actions, noise, time, convention=FlowConvention.NOISE_AT_ONE)
+...
+return F.mse_loss(u_t, v_t, reduction=&quot;none&quot;)    # ‖v_θ − 目标速度‖²
+</code></pre>
+<p>LeRobot 在函数说明里特意提醒（L205–L207）：训练和推理必须用同一种约定，否则学到的速度方向是反的。读别人的代码，先看 t = 0 那头是噪声还是数据。</p>
+<p><strong>一句话</strong>：同一点有很多条方向不同的直线经过，网络只能给平均速度，loss 的底就是这些速度的分歧；也正因为取了平均，轨迹会弯，1 步走不到。</p>
+<h3 id="_2">动画演示：配对、连线、取平均</h3>
+<p><img alt="Flow Matching" src="../animations/12-flow-matching.gif" /></p>
+<p>可交互版：<a href="../animations/12-flow-matching.html">animations/12-flow-matching.html</a>（滑块调 t 和生成步数；勾选"显示配对直线"）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>勾选配对直线：每对 (x₀, x₁) 一条灰线，小点沿线匀速走（第一步）；</li>
+<li>拖 t 到 0.5：中间有很多线交叉，交叉处画出网络给的平均速度箭头（第四步）；</li>
+<li>取消配对，播放生成：点从噪声出发按平均速度走，轨迹是弯的（第四步）；</li>
+<li>把步数从 20 调到 1：一步走直线，落点偏离螺旋（第二步的表）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 直线）：x₀ = [−1, 2]，x₁ = [3, 0]。t = 0.25 时 x_t 是多少？速度是多少？</p>
+<p><strong>题 2</strong>（第二步 训练）：把第 4 章 Algorithm 1 的六行，改写成 flow matching 的训练循环（哪几行不变、哪几行要改、改成什么）。</p>
+<p><strong>题 3</strong>（第四步 约定）：π0 用 NOISE_AT_ONE（t = 1 是噪声）。推理时从 t = 1 走到 t = 0，每步 <span class="arithmatex">\(x \leftarrow x + \delta\cdot v_\theta\)</span>。δ 应该是正数还是负数？如果写反了会怎样？</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>噪声数据连直线，速度就是终点减起点；<br />
+抽一对、抽个 t，拼出 x_t 猜速度，和猜噪声一个样；<br />
+一对一的目标，梯度和整体相同；<br />
+路口线太多只能给平均，loss 有底，路也弯了；先看 t 零是噪声还是数据。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D26（路径、目标速度、Lipman 定理 2）、D27（为什么 loss 降不到 0）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Flow Matching（Lipman et al. 2022）</td>
+<td>§2–3 L120–L230</td>
+<td>CNF、概率路径、FM 目标算不出来、CFM 与定理 2</td>
+</tr>
+<tr>
+<td>★ Flow Matching</td>
+<td>§4.1 式 (20)–(23) L325–L352</td>
+<td>OT 路径：均值线性移动、方差线性缩小，条件路径是直线</td>
+</tr>
+<tr>
+<td>Flow Matching</td>
+<td>§4.1 扩散路径的例子</td>
+<td>扩散也能写成一种（弯的）条件路径，FM 把它们都装进来</td>
+</tr>
+<tr>
+<td>★ Rectified Flow（Liu et al. 2022）</td>
+<td>式 (1) L150–L160</td>
+<td>同一个目标的另一种推导：最小化 ‖(X₁ − X₀) − v(X_t, t)‖²</td>
+</tr>
+<tr>
+<td>MIT 6.S184 讲义（<code>materials/text/papers/mit-6s184-flow-matching-diffusion-notes-2506.02070.txt</code>）</td>
+<td>flow matching 章节 + lab</td>
+<td>课程式的完整推导和代码练习</td>
+</tr>
+<tr>
+<td>LeRobot</td>
+<td><code>policies/common/flow_matching.py</code> L50–L260</td>
+<td>两种约定、Beta 分布抽 t、欧拉积分的工程写法</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/vla-from-scratch/lessons/08-pi0.html">《VLA 从零到 π0》第 8 章</a></td>
+<td>第二步起</td>
+<td>π0 的动作专家怎么用 flow matching 走 10 步出一段动作</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>连续性方程</strong>：速度场 <span class="arithmatex">\(u_t\)</span> 推着密度 <span class="arithmatex">\(p_t\)</span> 变，满足 <span class="arithmatex">\(\partial_t p_t + \nabla\cdot(p_t u_t) = 0\)</span>。flow matching 要学的就是一个能把 N(0, I) 推成数据分布的 <span class="arithmatex">\(u_t\)</span>。</li>
+<li><strong>边缘速度场 = 条件速度的后验平均</strong>：<span class="arithmatex">\(u_t(x) = \mathbb E[x_1 - x_0\mid x_t = x]\)</span>（Lipman 式 8 的写法）。所以 CFM 的最优解就是条件均值，和第 4 章"最好的 ε_θ = E[ε | x_t]"同一个道理。</li>
+<li><strong>定理 2 的证明思路</strong>：<span class="arithmatex">\(\|v - u_t\|^2\)</span> 和 <span class="arithmatex">\(\|v - u_t(\cdot\mid x_1)\|^2\)</span> 展开以后，只差一项和 θ 无关的常数，所以梯度相同。</li>
+<li><strong>σ_min</strong>：Lipman 让终点保留一点点宽度 σ_min（式 20、22），x_t = (1 − (1 − σ_min)t)x₀ + t x₁；σ_min = 0 时就是本章的直线，和 Rectified Flow 一致。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(x_t = (1-t)x_0 + t\,x_1\)</span></td>
+<td>直线路径（t = 0 噪声、t = 1 数据）</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathcal L = \mathbb E\|v_\theta(x_t, t) - (x_1 - x_0)\|^2\)</span></td>
+<td>条件 flow matching 的 loss</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x \leftarrow x + \frac1N v_\theta(x, t)\)</span></td>
+<td>欧拉法生成</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(u_t(x) = \mathbb E[x_1 - x_0\mid x_t = x]\)</span></td>
+<td>网络学到的平均速度</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch12_flow_matching.py</code>，配套测试 <code>tests/test_ch12.py</code>。用第 4 章同一个小 MLP，CPU 上训练约 10 秒：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch12_flow_matching.py  
+uv run pytest tests/test_ch12.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 直线</td>
+<td><span class="arithmatex">\((1-t)x_0 + t x_1\)</span></td>
+<td><code>interpolate(X0_EX, X1_EX, 0.3)</code></td>
+<td>[0.44, −0.55]</td>
+</tr>
+<tr>
+<td>第二步 训练</td>
+<td>CFM loss</td>
+<td><code>train_flow()</code></td>
+<td>loss 2.152 → 1.936</td>
+</tr>
+<tr>
+<td>第二步 生成</td>
+<td>欧拉</td>
+<td><code>euler_sample(model, n)</code></td>
+<td>20 步：0.018；1 步：0.384</td>
+</tr>
+<tr>
+<td>第四步 loss 的底</td>
+<td>同一点多条线</td>
+<td>main() 里数经过原点的直线</td>
+<td>633 条，速度标准差约 1.2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">x1 = data[torch.randint(len(data), (batch,))]       # 数据
+x0 = torch.randn_like(x1)                           # 噪声，和数据随便配
+t = torch.rand(batch)                               # t ~ U(0, 1)
+xt = (1 - t[:, None]) * x0 + t[:, None] * x1        # 直线上的一点
+loss = ((model(xt, t) - (x1 - x0)) ** 2).sum(1).mean()   # 猜速度
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>t 是连续的 0–1</strong>：第 4 章的 t 是 1–1000 的整数，这里是 0–1 的小数。为了复用同一个时间嵌入，<code>VelocityMLP</code> 先把 t 乘 1000 再做 sin / cos。</li>
+<li><strong>loss 高不代表没训好</strong>：这里 loss 停在 1.94，比第 4 章的 0.38 高得多，可生成质量反而更好。两种 loss 的"底"不同，不能横着比。</li>
+<li><strong>欧拉法的步长是 1/N</strong>：<code>x = x + model(x, t) / n_steps</code>，t 从 0 开始每步加 1/N。因为路径接近直线，欧拉法就已经够用，不需要第 8、11 章那些高阶解法（但高阶解法照样能用）。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把训练时的 <code>t = torch.rand(batch)</code> 改成"中间多、两头少"（比如 <code>torch.sigmoid(torch.randn(batch))</code>，第 16 章 SD3 的做法），看 5 步时离螺旋多远。</li>
+<li><code>euler_sample(model, 3)</code>：3 步的质量介于 1 步和 5 步之间的哪里？</li>
+</ul><nav class="pager"><a href="11-edm.html">← 第 11 章 · EDM：把设计选择一项项拆开，各自选最好的</a><a href="13-rectified-flow.html">第 13 章 · Rectified Flow 与 reflow：把弯路拉直，一步走到 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

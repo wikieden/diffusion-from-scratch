@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 18 章 · 换画布：视频扩散与动作扩散 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html" class="cur"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="18">第 18 章 · 换画布：视频扩散与动作扩散</h1><div class="run"><a class="btn" href="../animations/18-video-action.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch18_video_action.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch18_video_action.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch18_video_action.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：全书讲的都是"一张图"或"一个点"。同一套方法怎么用到视频上（世界模型）、用到机器人的动作上（Diffusion Policy、π0、GR00T 2）？换了画布，哪些东西变了，哪些没变？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/17-few-step.html">第 17 章 少步生成</a> · 本书最后一章<br />
+对应原文：Diffusion Policy <code>vla-deep-dive/materials/text/papers/diffusion-policy-2303.04137.txt</code> §2.3 L214–L232、§3.4 L254–L266；LeRobot <code>vla-deep-dive/materials/code/lerobot/repo/src/lerobot/policies/diffusion/configuration_diffusion.py</code> L103–L106、L139–L149；视频 VAE 的压缩倍数见 <a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">GR00T 2 第 2 章</a> 第一步（Wan 2.1 VAE：时间 4 倍、空间 8 倍）<br />
+本章缩写：latent 帧 = 视频 VAE 在时间方向压缩以后的一帧；<span class="arithmatex">\(T_o\)</span> / <span class="arithmatex">\(T_p\)</span> / <span class="arithmatex">\(T_a\)</span> = 观测步数（observation）/ 预测步数（prediction）/ 执行步数（action）；chunk = 一段动作；Hz = 赫兹（每秒多少次）；WAM = World Action Model（世界 / 动作 / 模型：同时生成未来画面和动作）；VLA = Vision-Language-Action（视觉 / 语言 / 动作模型）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="patch2026-11-24">第一步：视频 = 多一根时间轴的图：先压时间、再压空间、再切 patch（2026-11-24）</h3>
+<p><strong>类比：一本连环画。</strong> 一张图是一页，视频是一本：每页之间大部分内容相同，只有一点点变化。所以先在时间方向压（相邻几帧合成一帧），再在空间方向压（第 15 章的 VAE），最后切 patch 当 token（第 16 章）。去噪的方法完全不变：还是加噪、猜 ε 或速度、倒着走。</p>
+<p><strong>时间方向</strong>：Wan 系列的视频 VAE 是因果的，第 1 帧单独编码，之后每 4 帧压成 1 个 latent 帧：T 帧 → <span class="arithmatex">\(1 + (T-1)/4\)</span> 个 latent 帧（GR00T 2 第 2 章引 Cosmos-Predict2.5 报告：93 帧 → 24 帧）。</p>
+<p><strong>例子</strong>（代码：时间 4 倍、空间 8 倍、再按 2×2 切 patch；480×832 是常见的视频尺寸，这里只是举例）：</p>
+<table>
+<thead>
+<tr>
+<th>视频</th>
+<th>latent 帧</th>
+<th>token 数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 帧（就是一张图）</td>
+<td>1</td>
+<td>1,560</td>
+</tr>
+<tr>
+<td>33 帧</td>
+<td>9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>81 帧</td>
+<td>21</td>
+<td><strong>32,760</strong></td>
+</tr>
+<tr>
+<td>93 帧</td>
+<td>24</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>81 帧的视频是同样大小一张图的 21 倍 token。自注意力按 token 数的平方算，计算量约是 441 倍：这就是视频扩散贵的根本原因，也是为什么 GR00T 2 Turbo 换成 16 倍空间压缩的 VAE（token 少 4 倍）。</p>
+<p><img alt="视频 → latent 帧 → patch → token" src="../figures/18-video-action-tokens.png" />
+<em>图 18-1 · 81 帧先在时间上压成 21 帧，每帧 480×832 压成 60×104，再按 2×2 切成 1560 个 token；合起来 32,760 个</em></p>
+<p><strong>一句话</strong>：视频扩散 = 图片扩散多一根时间轴；先时间压缩（1 + (T−1)/4）、空间压缩、切 patch，token 数是同尺寸图片的几十倍。</p>
+<h3 id="2026-11-24">第二步：视频扩散当世界模型：以过去为条件，生成未来（2026-11-24）</h3>
+<p><strong>类比：看了前半集，猜后半集。</strong> 把已经发生的帧当条件（第 14 章的 c），只对未来的帧加噪去噪，模型就成了"看到现在、想象接下来会发生什么"的世界模型。再把机器人的动作也当条件，它就能回答"如果我这样做，世界会怎样"。</p>
+<p>这一类模型和"同时生成画面和动作"的世界动作模型（WAM），在别的书里专门讲：</p>
+<table>
+<thead>
+<tr>
+<th>想知道</th>
+<th>去哪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>世界模型 vs WAM，加噪的帧和不加噪的帧各扮演什么角色</td>
+<td><a href="https://wikieden.github.io/world-models-wam/lessons/01-two-questions.html">《世界模型与 WAM 流派》第 1 章</a>、<a href="https://wikieden.github.io/world-models-wam/lessons/02-noise-roles.html">第 2 章</a></td>
+</tr>
+<tr>
+<td>联合生成的 WAM 推理时怎么少走几步、丢掉视频</td>
+<td><a href="https://wikieden.github.io/world-models-wam/lessons/04-joint-inference.html">《世界模型与 WAM 流派》第 4 章</a></td>
+</tr>
+<tr>
+<td>GR00T 2：视频 + 动作的 DiT 在机器人上怎么搭</td>
+<td><a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">《读懂 GR00T 2》第 2 章</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>一句话</strong>：把过去的帧（和动作）当条件、只对未来帧去噪，视频扩散就成了世界模型；方法和图片完全一样，变的是条件和画布。</p>
+<h3 id="2026-11-24_1">第三步：动作扩散：一段动作也是一个点（2026-11-24）</h3>
+<p><strong>类比：第 1 章说"一张图 = 一个点"；一段动作也是一串数，同样是一个点。</strong> Diffusion Policy 对 DDPM 只改了两处（§2.3，L214–L220）：</p>
+<ol>
+<li>生成的东西从图片换成<strong>一段动作</strong>（未来 <span class="arithmatex">\(T_p\)</span> 步）；</li>
+<li>去噪时<strong>以当前观测 <span class="arithmatex">\(O_t\)</span> 为条件</strong>。</li>
+</ol>
+<p>为什么用扩散而不用直接回归：同一个场景可能有好几种都对的做法（绕左边、绕右边），回归会平均到中间撞上去；扩散能生成多峰分布里的任何一峰（<a href="https://wikieden.github.io/vla-from-scratch/lessons/04-multimodality.html">《VLA 从零到 π0》第 4 章 多峰</a>）。</p>
+<p><strong>例子</strong>（代码：一段动作有多少个数）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>一段有多少个数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diffusion Policy（16 步 × 7 维）</td>
+<td>112</td>
+</tr>
+<tr>
+<td>π0（50 步 × 7 维，单臂举例）</td>
+<td>350</td>
+</tr>
+<tr>
+<td>对比：64×64×4 的图像 latent</td>
+<td>16,384</td>
+</tr>
+</tbody>
+</table>
+<p>动作这个"画布"很小，所以去噪网络可以小、步数可以少，但对<strong>速度</strong>要求高：机器人在等。</p>
+<p><strong>场景代码</strong>：LeRobot 里 Diffusion Policy 的配置（<code>vla-deep-dive/materials/code/lerobot/repo/src/lerobot/policies/diffusion/configuration_diffusion.py</code> L103–L106、L139–L149），本书好几章的东西都在这里：</p>
+<pre><code class="language-python">n_obs_steps: int = 2                         # T_o：看最近 2 帧
+horizon: int = 64                            # T_p：一次预测 64 步（这个版本的默认值；论文常用 16）
+n_action_steps: int = 32                     # T_a：执行 32 步再重新预测
+noise_scheduler_type: str = &quot;DDPM&quot;           # 第 5 章；换成 &quot;DDIM&quot; 就是第 7 章
+num_train_timesteps: int = 100               # T = 100
+beta_schedule: str = &quot;squaredcos_cap_v2&quot;     # 第 6 章的余弦表
+prediction_type: str = &quot;epsilon&quot;             # 第 4 章：猜噪声
+clip_sample: bool = True                     # 第 5 章：x̂0 截到 [−1, 1]
+num_inference_steps: int | None = None       # 不填就等于训练步数
+</code></pre>
+<p><strong>一句话</strong>：动作扩散 = 画布换成一段动作 + 以观测为条件；动作的数很少，难点从"画得清楚"变成"算得够快"。</p>
+<h3 id="flow-2026-11-24">第四步：步数直接变成延迟：少步采样和 flow 动作头（2026-11-24）</h3>
+<p><strong>类比：司机每看一眼路要想多久。</strong> 图片多等一秒没关系，机器人多等 0.1 秒可能就撞了。Diffusion Policy 用第 7 章的 DDIM：训练 100 步、推理 10 步，在 RTX 3080 上推理延迟 0.1 秒（§3.4，L254–L266）。生成一段以后只执行前 <span class="arithmatex">\(T_a\)</span> 步，再看、再生成（滚动执行，L225–L232）。</p>
+<p><strong>例子</strong>（代码：10 秒、10 Hz 的任务要 100 个动作，网络一共调用几次）：</p>
+<table>
+<thead>
+<tr>
+<th>走法</th>
+<th>网络调用次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPM 100 步、每段执行 8 步</td>
+<td>1300</td>
+</tr>
+<tr>
+<td>DDIM 10 步、每段执行 8 步</td>
+<td>130</td>
+</tr>
+<tr>
+<td>flow 10 步、每段执行 50 步</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>从 DDPM 换到 DDIM（第 7 章）：少 10 倍；</li>
+<li>π0 用 flow matching（第 12 章）走 10 步，一次出 50 步动作（<a href="https://wikieden.github.io/vla-from-scratch/lessons/08-pi0.html">《VLA 从零到 π0》第 8 章</a>），再少 6.5 倍；</li>
+<li>第 17 章的一致性模型、蒸馏也被用到动作上，目标都是一两步出动作。</li>
+</ul>
+<p><strong>全书回顾</strong>：一张图看本书每一章在"加噪 → 学去噪 → 采样"这条线上管哪一段：</p>
+<p><img alt="全书地图：每一章在流程中的位置" src="../figures/18-video-action-map.png" />
+<em>图 18-2 · 横向是流程（前向加噪 → 训练 → 采样 → 加速 → 条件 → 架构 → 换画布），每个格子里写着对应的章</em></p>
+<table>
+<thead>
+<tr>
+<th>流程</th>
+<th>章</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直觉与前置</td>
+<td>1 墨水倒放、2 VAE</td>
+</tr>
+<tr>
+<td>前向加噪</td>
+<td>3 闭式、6 噪声表</td>
+</tr>
+<tr>
+<td>训练目标</td>
+<td>4 猜 ε、9 score、12 flow matching</td>
+</tr>
+<tr>
+<td>采样</td>
+<td>5 DDPM、10 SDE / ODE</td>
+</tr>
+<tr>
+<td>采样加速</td>
+<td>7 DDIM、8 DPM-Solver、11 EDM、13 reflow、17 蒸馏 / 一致性</td>
+</tr>
+<tr>
+<td>条件</td>
+<td>14 引导</td>
+</tr>
+<tr>
+<td>网络与潜空间</td>
+<td>15 U-Net / LDM、16 DiT / SD3</td>
+</tr>
+<tr>
+<td>换画布</td>
+<td>18 视频与动作</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一句话</strong>：动作扩散里步数就是延迟：DDIM 10 步、flow 10 步加长 chunk、再到蒸馏一两步；全书的每一章最终都落在"又快又好地从噪声走到数据"上。</p>
+<h3 id="_2">动画演示：一段动作从噪声里长出来，执行一截再重来</h3>
+<p><img alt="视频与动作" src="../animations/18-video-action.gif" /></p>
+<p>可交互版：<a href="../animations/18-video-action.html">animations/18-video-action.html</a>（下拉切换"视频 token / 动作滚动执行"；滑块调去噪步数和每段执行步数）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>视频 token：帧数滑块从 1 拖到 93，latent 帧和 token 数跟着变，右边柱子是相对一张图的倍数（第一步）；</li>
+<li>动作滚动执行：一条绕障碍物的轨迹，每一段从噪声去噪成一条曲线（第三步）；</li>
+<li>只执行前 T_a 步（实线），剩下的是预测（虚线），然后从新位置重新生成（第四步）；</li>
+<li>右上角累计网络调用次数，切换 DDPM 100 步 / DDIM 10 步 / flow 10 步对照第四步的表。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 视频 token）：一段 49 帧、720×1280 的视频，用时间 4 倍、空间 8 倍的 VAE，再按 2×2 切 patch。有多少个 latent 帧？多少个 token？</p>
+<p><strong>题 2</strong>（第三步 动作扩散）：一个双臂机器人每步 14 维动作，预测 32 步。一段动作有多少个数？为什么"一段动作"比"一步动作"更适合用扩散来生成？</p>
+<p><strong>题 3</strong>（第四步 延迟）：一个 20 Hz 的任务，网络每次调用要 15 毫秒。用 DDIM 10 步、每段执行 8 步，生成一段要多久？这段时间里机器人要执行几步旧动作？会不会"断粮"？</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>视频多一根时间轴，四帧压一帧、八倍压空间、二乘二切块，token 翻几十倍；<br />
+过去当条件、只给未来去噪，视频扩散就是世界模型；<br />
+一段动作也是一个点，换画布再加观测条件，多峰也不怕；<br />
+机器人在等，步数就是延迟：DDIM 十步、flow 十步出五十，蒸馏再到一两步。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D38（视频扩散的 token 怎么数；动作扩散相对图片扩散改了哪两处、为什么步数就是延迟）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Diffusion Policy（Chi et al. 2023）</td>
+<td>§2.3 L214–L239；§3.4 L254–L266</td>
+<td>两处改动、T_o / T_p / T_a、DDIM 100 / 10 步</td>
+</tr>
+<tr>
+<td>★ <a href="../lessons/appendix-diffusion-vs-policy.html">附录 · Diffusion Model vs Diffusion Policy</a></td>
+<td>全篇</td>
+<td>本书早先的一篇对照，本章的前身</td>
+</tr>
+<tr>
+<td>★ <a href="https://wikieden.github.io/vla-from-scratch/lessons/08-pi0.html">《VLA 从零到 π0》第 8 章 π0</a></td>
+<td>全章</td>
+<td>flow matching 动作头：前缀算一次、10 步出一段</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/vla-from-scratch/lessons/13-rtc.html">《VLA 从零到 π0》第 13 章 实时执行</a></td>
+<td>全章</td>
+<td>边执行边生成下一段时，怎么让两段接得上</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/world-models-wam/lessons/index.html">《世界模型与 WAM 流派》</a></td>
+<td>第 1–4 章</td>
+<td>视频扩散当世界模型、和动作联合生成</td>
+</tr>
+<tr>
+<td><a href="https://wikieden.github.io/reading-gr00t2/lessons/02-architecture.html">《读懂 GR00T 2》第 2 章</a></td>
+<td>全章</td>
+<td>视频 VAE 的压缩倍数、Turbo 换 16 倍 VAE</td>
+</tr>
+<tr>
+<td>LeRobot Diffusion Policy</td>
+<td><code>configuration_diffusion.py</code>、<code>modeling_diffusion.py</code></td>
+<td>本书第 3–7 章的东西在真实代码里的样子</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>因果视频 VAE 的帧数</strong>：首帧单独、之后每 k 帧一组，T 帧 → <span class="arithmatex">\(1 + (T-1)/k\)</span> 帧；所以常见的帧数是 <span class="arithmatex">\(4n + 1\)</span>（33、81、93……），刚好整除。</li>
+<li><strong>注意力计算量随 token 平方增长</strong>：81 帧是 1 帧的 21 倍 token，注意力约 441 倍。很多视频模型用"时空分开的注意力"或窗口注意力来省。</li>
+<li><strong>滚动执行的网络调用次数</strong>：总动作数 / 每段执行步数 × 每段的去噪步数（向上取整）。执行步数越长越省，但对意外的反应越慢：这是"多久重新看一次"的权衡。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>latent 帧 <span class="arithmatex">\(= 1 + (T-1)/4\)</span></td>
+<td>因果视频 VAE 的时间压缩</td>
+</tr>
+<tr>
+<td>token <span class="arithmatex">\(=\)</span> latent 帧 <span class="arithmatex">\(\times (H/f/p)\times(W/f/p)\)</span></td>
+<td>视频 token 数</td>
+</tr>
+<tr>
+<td>一段动作 <span class="arithmatex">\(= T_p \times\)</span> 动作维数</td>
+<td>动作扩散的"画布"</td>
+</tr>
+<tr>
+<td>调用次数 <span class="arithmatex">\(= \lceil\)</span>动作数<span class="arithmatex">\(/T_a\rceil\times\)</span> 去噪步数</td>
+<td>滚动执行的成本</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch18_video_action.py</code>，配套测试 <code>tests/test_ch18.py</code>：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch18_video_action.py  
+uv run pytest tests/test_ch18.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 latent 帧</td>
+<td>1 + (T−1)/4</td>
+<td><code>latent_frames(93)</code></td>
+<td>24</td>
+</tr>
+<tr>
+<td>第一步 token 数</td>
+<td>帧 × 空间 token</td>
+<td><code>video_tokens(81, 480, 832)</code></td>
+<td>32,760</td>
+</tr>
+<tr>
+<td>第一步 切一次</td>
+<td>第 16 章 patchify</td>
+<td><code>patchify(z[:, :, 0], 2)</code></td>
+<td>每帧 1560 个 token，每个 64 个数</td>
+</tr>
+<tr>
+<td>第三步 动作的数</td>
+<td>T_p × 维数</td>
+<td><code>action_numbers(16, 7)</code></td>
+<td>112</td>
+</tr>
+<tr>
+<td>第四步 调用次数</td>
+<td>⌈100/T_a⌉ × 步数</td>
+<td><code>denoise_calls(10, 50, 10, 10)</code></td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">def latent_frames(frames, k=4):
+    return 1 + (frames - 1) // k                               # 首帧单独、之后每 k 帧一组
+tokens = latent_frames(81) * (480 // 8 // 2) * (832 // 8 // 2) # 21 × 30 × 52
+chunks = -(-actions_needed // execute)                         # 向上取整：要生成几段
+calls = chunks * steps                                         # 每段走 steps 步去噪
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>视频的 patch 也可以在时间方向切</strong>：本章只在空间上切 2×2，有的模型切 1×2×2（时间 1、空间 2×2），有的切 2×2×2，token 数再少一半。读模型配置先看 patch 的三个数。</li>
+<li><strong>跨章复用</strong>：<code>ch18</code> 直接 <code>from ch16_dit_sd3 import patchify</code>，图片和视频的切法是同一个函数，只是对每个 latent 帧各切一次。</li>
+<li><strong>整除很重要</strong>：480 / 8 / 2 = 30、832 / 8 / 2 = 52 都是整数；尺寸不能被 f × p 整除时，要先裁剪或补边，否则 reshape 会报错。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>video_tokens</code> 的 VAE 空间倍数从 8 改成 16（GR00T 2 Turbo），81 帧还剩多少 token？</li>
+<li>改 <code>denoise_calls</code> 的执行步数，画一条"执行步数 vs 调用次数"的曲线。</li>
+</ul><nav class="pager"><a href="17-few-step.html">← 第 17 章 · 少步生成：蒸馏到一两步，一致性模型一步回到起点</a><span></span></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

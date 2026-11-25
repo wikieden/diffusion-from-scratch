@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VAE：把图编成一团雾</title><link rel="stylesheet" href="anim.css">
+<style>svg text.big{font-size:15px}svg text.cap{font-size:15px;font-weight:500}</style></head>
+<body><main>
+<h1>第 2 章 · VAE：把图编成一团雾</h1>
+<p class="sub">配套讲义：<a href="../lessons/02-vae.html">第 2 章 · VAE：把图压成一团雾，再从雾里还原</a>。横线是 z 轴（压缩后只剩 1 个数），三种颜色是三张训练图在 z 轴上占的位置；灰色虚线是标准位置 N(0, 1)。下方的小点是"从标准位置随手抽的 z"，拿去生成新图用。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 450"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="bb">自己拖：KL 项的权重 β（0 = 普通自编码器，1 = VAE）</label><input type="range" id="bb" min="0" max="100" value="0"><span id="bbv">0.00</span></div>
+<p class="note">看点：① β = 0 时三张图是三根细针，离得很远，随手抽的 z 大多落在针之间的"洞"里；② β 变大，针变宽成雾、往 0 挪，KL 和"掉进洞的比例"一起变小；③ 最后一段演示重参数化：先在标准位置抽 ε，再乘 σ、加 μ，得到 z；④ 雾重叠太多时，解码器就分不清是哪张图了，这就是两项 loss 在拔河。</p>
+</main>
+<script src="anim.js"></script>
+<script>
+const sv=$('sv');
+const COLS=['var(--accent)','var(--teal)','var(--warm)'],NAMES=['图 A','图 B','图 C'];
+const MU0=[-3,1.5,5.5],MU1=[-0.9,0,0.9],S0=0.08,S1=0.55,THR=0.05,ND=40;
+const ZL=-5,ZR=7,X0=40,X1=640,BASE=290,HS=70;
+const zx=z=>X0+(z-ZL)/(ZR-ZL)*(X1-X0);
+const pdf=(z,m,s)=>Math.exp(-0.5*((z-m)/s)**2)/(s*Math.sqrt(2*Math.PI));
+function params(b){return MU0.map((m,i)=>({mu:m+(MU1[i]-m)*b,s:S0*Math.pow(S1/S0,b)}))}
+const kl=(m,s)=>0.5*(m*m+s*s-1-Math.log(s*s));
+function holeFrac(P){let h=0,tot=0;for(let z=-6;z<=6;z+=0.005){const w=pdf(z,0,1);tot+=w;if(Math.max(...P.map(p=>pdf(z,p.mu,p.s)))<THR)h+=w}return h/tot}
+const BS=[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1];
+const FR=[...BS.map(b=>({b,ph:0})),{b:1,ph:1},{b:1,ph:2},{b:1,ph:3}];
+let DRAWS=[],k=0,custom=null;
+const EPS=-1.2,PICK=2;
+function curve(m,s,col,attrs){
+  let d='';for(let i=0;i<=300;i++){const z=ZL+(ZR-ZL)*i/300;const y=BASE-Math.min(pdf(z,m,s),2.4)*HS;d+=(i?'L':'M')+zx(z).toFixed(1)+' '+y.toFixed(1)}
+  return el('path',Object.assign({d,fill:'none',stroke:col,'stroke-width':2},attrs||{}),sv);
+}
+function draw(){
+  clear(sv);
+  const f=custom!==null?{b:custom,ph:0}:FR[k],b=f.b,P=params(b);
+  const cap=f.ph===1?'重参数化 ①：先在标准位置 N(0, 1) 里抽一个 ε = −1.2'
+    :f.ph===2?`重参数化 ②：乘 σ（${P[PICK].s.toFixed(2)}），宽度变成图 C 那团雾的宽度`
+    :f.ph===3?`重参数化 ③：加 μ（${P[PICK].mu.toFixed(2)}），落到 z = ${(P[PICK].mu+P[PICK].s*EPS).toFixed(2)}`
+    :b===0?'β = 0：普通自编码器，每张图是一根细针，针之间是洞'
+    :b===1?'β = 1：VAE，三团雾挤在标准位置附近，彼此重叠，洞几乎没了'
+    :`KL 权重 β = ${b.toFixed(2)}：雾变宽、往 0 挪`;
+  txt(cap,{x:340,y:24,'text-anchor':'middle',class:'cap'},sv);
+  // 坐标轴
+  el('line',{x1:X0,y1:BASE,x2:X1,y2:BASE,stroke:'var(--line)','stroke-width':2},sv);
+  for(let z=ZL;z<=ZR;z++){el('line',{x1:zx(z),y1:BASE,x2:zx(z),y2:BASE+5,stroke:'var(--line)'},sv);txt(String(z),{x:zx(z),y:BASE+20,'text-anchor':'middle',class:'m'},sv)}
+  txt('z',{x:X1+14,y:BASE+5,class:'m'},sv);
+  // 标准位置
+  curve(0,1,'var(--muted)',{'stroke-dasharray':'5 4'});
+  txt('虚线 = 标准位置 N(0, 1)',{x:zx(2.2),y:BASE-pdf(2.2,0,1)*HS-6,'text-anchor':'start',class:'m'},sv).style.fill='var(--muted)';
+  // 三团雾
+  P.forEach((p,i)=>{
+    const c=curve(p.mu,p.s,COLS[i]);if(f.ph&&i!==PICK)c.setAttribute('opacity','.3');
+    const top=BASE-Math.min(pdf(p.mu,p.mu,p.s),2.4)*HS;
+    if(!f.ph)txt(NAMES[i],p.s<0.2?{x:zx(p.mu)+12,y:top+14,'text-anchor':'start',class:'m'}:{x:zx(p.mu),y:top-6,'text-anchor':'middle',class:'m'},sv).style.fill=COLS[i];
+  });
+  // 右上：KL 与洞
+  if(!f.ph){
+    const bx=40;let y=52;
+    P.forEach((p,i)=>{const t=txt(`${NAMES[i]}：μ = ${p.mu.toFixed(2)}，σ = ${p.s.toFixed(2)}，KL = ${kl(p.mu,p.s).toFixed(2)}`,{x:bx,y,class:'m'},sv);t.style.fill=COLS[i];y+=18});
+    txt(`随手抽的 z 掉进洞的比例：${Math.round(holeFrac(P)*100)}%`,{x:bx,y:y+2,class:'m'},sv);
+  }
+  // 下方：随手抽的 z
+  if(!f.ph){
+    const dy=345;txt('从 N(0, 1) 随手抽 40 个 z：',{x:X0,y:dy-14,class:'m'},sv);
+    let holes=0;
+    DRAWS.forEach((z,j)=>{
+      const ds=P.map(p=>pdf(z,p.mu,p.s)),mx=Math.max(...ds),who=ds.indexOf(mx);
+      const x=zx(z),y=dy+(j%4)*12;
+      if(mx<THR){holes++;el('text',{x,y:y+4,'text-anchor':'middle','font-size':12,fill:'var(--muted)'},sv).textContent='×'}
+      else el('circle',{cx:x,cy:y,r:4,fill:COLS[who]},sv);
+    });
+    txt(`${ND - holes} 个落在雾里（解码出像样的图），${holes} 个掉进洞（×，画出来没人检查过）`,{x:340,y:425,'text-anchor':'middle',class:'big'},sv);
+  }else{
+    const p=P[PICK],y=318,e=EPS,se=p.s*EPS,z=p.mu+se;
+    const pt=(zz,label,col,yy)=>{el('circle',{cx:zx(zz),cy:yy,r:6,fill:col},sv);txt(label,{x:zx(zz),y:yy+22,'text-anchor':'middle',class:'m'},sv)};
+    pt(e,'ε = −1.2','var(--muted)',y);
+    if(f.ph>=2){el('line',{x1:zx(e),y1:y-10,x2:zx(se),y2:y-10,stroke:'var(--line)','stroke-width':2,'marker-end':''},sv);pt(se,`σ·ε = ${se.toFixed(2)}`,COLS[PICK],y+34)}
+    if(f.ph>=3){pt(z,`z = μ + σ·ε = ${z.toFixed(2)}`,COLS[PICK],y+68);
+      el('line',{x1:zx(z),y1:y+60,x2:zx(z),y2:BASE+2,stroke:COLS[PICK],'stroke-dasharray':'3 3'},sv)}
+    txt('z = μ + σ·ε：随机数 ε 从外面送进来，z 就是 μ、σ 的普通算式，能算梯度',{x:340,y:440,'text-anchor':'middle',class:'m'},sv);
+  }
+  $('bb').value=Math.round(b*100);$('bbv').textContent=b.toFixed(2);
+}
+function reset(sd){seed(sd);DRAWS=Array.from({length:ND},()=>gauss());k=0;custom=null;draw()}
+function next(){if(custom!==null){custom=null;k=0;draw();return true}if(k>=FR.length-1)return false;k++;draw();return true}
+$('bb').oninput=e=>{ANIM.stop();custom=+e.target.value/100;draw()};
+setupPlayer({captureSeed:5,reset,next},1000);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

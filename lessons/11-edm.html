@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 11 章 · EDM：把设计选择一项项拆开，各自选最好的 · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html" class="cur"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="11-edm">第 11 章 · EDM：把设计选择一项项拆开，各自选最好的</h1><div class="run"><a class="btn" href="../animations/11-edm.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch11_edm.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch11_edm.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch11_edm.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：DDPM、NCSN、DDIM 各有一套噪声表、网络输入输出、采样步子。Karras 等人把它们放进同一个框架，一项项比较，拼出了 35 次网络调用就达到当时最好效果的配方。这套配方是什么？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/10-sde.html">第 10 章 SDE 与概率流 ODE</a> · 下一章：<a href="../lessons/12-flow-matching.html">第 12 章 Flow Matching</a><br />
+对应原文：EDM <code>materials/text/papers/edm-design-space-2206.00364.txt</code>（这篇用 <code>pdftotext -raw</code> 转的，行号按文本版）摘要 L14–L19；Table 1 L106–L204；Algorithm 1 L333–L345；§3 Heun 与式 (5) L392–L426；L476–L482；§5 预处理 L659–L700、L729<br />
+本章缩写：EDM = Elucidating the Design space of diffusion Models（阐明 / 设计空间 / 扩散模型：论文标题的缩写，Karras et al. 2022）；σ = 噪声大小，本章直接拿它当时间；D(x; σ) = 去噪器（Denoiser）：输入带噪图，输出猜的干净图；F_θ = 真正训练的网络；<span class="arithmatex">\(c_{\text{skip}}\)</span> / <span class="arithmatex">\(c_{\text{out}}\)</span> / <span class="arithmatex">\(c_{\text{in}}\)</span> / <span class="arithmatex">\(c_{\text{noise}}\)</span> = 预处理的四个系数（skip 跳连、out 输出、in 输入、noise 噪声条件）；<span class="arithmatex">\(\sigma_{\text{data}}\)</span> = 数据的标准差；ρ（rho，读"柔"）= 步长分布的形状参数；Heun = Heun 方法（以数学家 Karl Heun 命名的二阶 ODE 解法）；<span class="arithmatex">\(P_{\text{mean}}\)</span> / <span class="arithmatex">\(P_{\text{std}}\)</span> = 训练时 ln σ 的均值、标准差。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="x-y-n2026-11-24">第一步：用 σ 当时间：x = y + σ·n（2026-11-24）</h3>
+<p><strong>类比：调音台上只留一个推子。</strong> VP、VE、DDIM 的写法里有 α、β、ᾱ、t 好几个旋钮；EDM 发现真正决定一切的只有一个量：<strong>噪声有多大</strong>。</p>
+<p>写法：干净数据 y，加噪 <span class="arithmatex">\(x = y + \sigma n\)</span>，<span class="arithmatex">\(n\sim\mathcal N(0, I)\)</span>。σ 从 <span class="arithmatex">\(\sigma_{\max} = 80\)</span> 降到 <span class="arithmatex">\(\sigma_{\min} = 0.002\)</span>（Table 1，L199）。它就是第 10 章的 VE SDE；VP 的 x_t 除以 √ᾱ 也是这个形式，对应 <span class="arithmatex">\(\sigma = \sqrt{(1-\bar\alpha)/\bar\alpha}\)</span>。</p>
+<p>概率流 ODE 在这个写法下特别简单：</p>
+<div class="arithmatex">\[\frac{dx}{d\sigma} = \frac{x - D(x;\sigma)}{\sigma}\]</div>
+<p>读法："x 对 σ 的变化率 = (当前的点 − 去噪器猜的干净图) / σ"。离干净图越远，走得越快。</p>
+<p><strong>一句话</strong>：EDM 只用一个量 σ（噪声大小）当时间，x = y + σn；ODE 变成 dx/dσ = (x − D)/σ。</p>
+<h3 id="7-2026-11-24">第二步：步子怎么分：ρ = 7，把步子挤到小 σ 那头（2026-11-24）</h3>
+<p><strong>类比：画画最后几笔最要紧。</strong> 大噪声时只定大轮廓，粗一点没关系；小噪声时在画细节，一步走歪就留下瑕疵。所以步子应该随 σ 变小而变短（L401–L403）。</p>
+<p><strong>公式</strong>（式 5，L410–L418）：</p>
+<div class="arithmatex">\[\sigma_i = \Big(\sigma_{\max}^{1/\rho} + \frac{i}{N-1}\big(\sigma_{\min}^{1/\rho} - \sigma_{\max}^{1/\rho}\big)\Big)^{\rho},\quad i = 0, \ldots, N-1;\qquad \sigma_N = 0\]</div>
+<p>先把 σ 开 ρ 次方根，在根号空间里均匀切，再 ρ 次方回去。ρ = 1 就是在 σ 上均匀切；ρ 越大，步子越往小 σ 挤。</p>
+<p><strong>例子</strong>（代码，N = 18）：</p>
+<table>
+<thead>
+<tr>
+<th>ρ</th>
+<th>σ &lt; 1 的步数</th>
+<th>σ_min 前一个 σ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1 / 18</td>
+<td>4.7078</td>
+</tr>
+<tr>
+<td>3</td>
+<td>4 / 18</td>
+<td>0.0515</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7 / 18</td>
+<td>0.0075</td>
+</tr>
+</tbody>
+</table>
+<p>ρ = 7 时 18 个 σ：80.0, 57.6, 40.8, 28.4, 19.4, 12.9, 8.40, 5.32, 3.26, 1.92, 1.09, 0.585, 0.296, 0.14, 0.06, 0.023, 0.008, 0.002，最后补 0。</p>
+<p>EDM 说 ρ = 3 能让每一步的截断误差差不多大，但 ρ 取 5–10 时图片效果好得多：说明小 σ 处的误差影响最大（L419–L423）。</p>
+<p><img alt="ρ = 1、3、7 时 18 个 σ 的位置（对数刻度）" src="../figures/11-edm-rho.png" />
+<em>图 11-1 · 横轴是 log σ。ρ = 1 时点几乎全挤在大 σ 那头；ρ = 7 时在对数轴上接近均匀，小 σ 也分到不少步</em></p>
+<p><strong>一句话</strong>：步长按 σ^{1/ρ} 均匀切，ρ = 7 让步子集中在小噪声那头，细节最要紧的地方多走几步。</p>
+<h3 id="heun-2026-11-24">第三步：Heun 二阶：走一步，看终点的坡，再修正（2026-11-24）</h3>
+<p><strong>类比：开车前先估一下前方路面，再决定方向盘打多少。</strong> 欧拉法只看起点的斜率；Heun 先用欧拉走到终点，看终点的斜率，取两者的平均重新走一次（Algorithm 1，L333–L345）。</p>
+<p><strong>公式</strong>（从 σ_i 走到 σ_{i+1}）：</p>
+<ol>
+<li><span class="arithmatex">\(d_i = (x_i - D(x_i;\sigma_i))/\sigma_i\)</span>，欧拉预估 <span class="arithmatex">\(\tilde x = x_i + (\sigma_{i+1}-\sigma_i)d_i\)</span>；</li>
+<li>如果 <span class="arithmatex">\(\sigma_{i+1} \neq 0\)</span>：<span class="arithmatex">\(d' = (\tilde x - D(\tilde x;\sigma_{i+1}))/\sigma_{i+1}\)</span>，修正 <span class="arithmatex">\(x_{i+1} = x_i + (\sigma_{i+1}-\sigma_i)\cdot\frac12(d_i + d')\)</span>。</li>
+</ol>
+<p>每步 2 次网络调用，最后一步（到 σ = 0）只用欧拉。N = 18 时 NFE = 2 × 18 − 1 = <strong>35</strong>：这就是摘要里说的"35 次网络调用"（L18）。</p>
+<p><strong>例子</strong>（代码：数据 N(0.3, 0.5²)，最好的去噪器有精确公式；σ 从 80 走到 0，看离精确终点最远差多少）：</p>
+<table>
+<thead>
+<tr>
+<th>解法</th>
+<th>NFE</th>
+<th>最大误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>欧拉 N = 18</td>
+<td>18</td>
+<td>0.308</td>
+</tr>
+<tr>
+<td>欧拉 N = 36</td>
+<td>36</td>
+<td>0.156</td>
+</tr>
+<tr>
+<td>欧拉 N = 72</td>
+<td>72</td>
+<td>0.079</td>
+</tr>
+<tr>
+<td><strong>Heun N = 18</strong></td>
+<td><strong>35</strong></td>
+<td><strong>0.111</strong></td>
+</tr>
+<tr>
+<td><strong>Heun N = 36</strong></td>
+<td><strong>71</strong></td>
+<td><strong>0.024</strong></td>
+</tr>
+</tbody>
+</table>
+<p>同样约 35 次调用，Heun 比欧拉准；调用翻倍，欧拉误差减半、Heun 降到约五分之一：二阶的好处在步数多时更明显。</p>
+<p><strong>ρ 对 Heun 也很重要</strong>（Heun 18 步）：ρ = 1 误差 7.59，ρ = 3 误差 0.192，ρ = 7 误差 0.111。步子分错了，二阶也救不回来。</p>
+<p><strong>一句话</strong>：Heun = 欧拉预估 + 终点斜率修正，每步 2 次调用；N = 18 共 35 次；配 ρ = 7 的步长，比同样调用次数的欧拉准得多。</p>
+<h3 id="2026-11-24">第四步：预处理：让网络的输入和输出永远"差不多大"（2026-11-24）</h3>
+<p><strong>类比：给不同音量的歌手配不同的话筒增益。</strong> σ 从 0.002 到 80 跨了四个多数量级：σ = 80 时输入 x 的标准差约 80，σ = 0.002 时约 0.5。网络很难同时处理这么悬殊的尺度。EDM 让网络 F_θ 的输入、输出都保持标准差约 1（L663、L729）：</p>
+<div class="arithmatex">\[D(x;\sigma) = c_{\text{skip}}(\sigma)\,x + c_{\text{out}}(\sigma)\,F_\theta\big(c_{\text{in}}(\sigma)\,x;\ c_{\text{noise}}(\sigma)\big)\]</div>
+<div class="arithmatex">\[c_{\text{skip}} = \frac{\sigma_{\text{data}}^2}{\sigma^2+\sigma_{\text{data}}^2},\quad c_{\text{out}} = \frac{\sigma\,\sigma_{\text{data}}}{\sqrt{\sigma^2+\sigma_{\text{data}}^2}},\quad c_{\text{in}} = \frac{1}{\sqrt{\sigma^2+\sigma_{\text{data}}^2}},\quad c_{\text{noise}} = \tfrac14\ln\sigma\]</div>
+<p><span class="arithmatex">\(\sigma_{\text{data}} = 0.5\)</span>（L202）。</p>
+<p><strong>例子</strong>（代码：数据标准差 0.5，抽 20 万个样本，量网络 F 真正要学的目标 <span class="arithmatex">\((y - c_{\text{skip}}x)/c_{\text{out}}\)</span> 的标准差）：</p>
+<table>
+<thead>
+<tr>
+<th>σ</th>
+<th>c_skip</th>
+<th>c_out</th>
+<th>c_in</th>
+<th>x 的标准差</th>
+<th>F 目标的标准差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.002</td>
+<td>1.0000</td>
+<td>0.0020</td>
+<td>2.0000</td>
+<td>0.500</td>
+<td>0.996</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>0.5000</td>
+<td>0.3536</td>
+<td>1.4142</td>
+<td>0.705</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>80</td>
+<td>0.0000</td>
+<td>0.5000</td>
+<td>0.0125</td>
+<td>79.70</td>
+<td>1.000</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>σ 很小时</strong> c_skip ≈ 1：几乎直接把输入当答案，网络只负责一点点修正（乘 c_out = 0.002）；</li>
+<li><strong>σ 很大时</strong> c_skip ≈ 0：输入几乎全是噪声没用，答案全靠网络（c_out = 0.5 = σ_data）；</li>
+<li>中间平滑过渡。DDPM 猜 ε、直接猜 x₀ 都是这个框架的特例（Table 1 不同列）。</li>
+</ul>
+<p><strong>训练时 σ 怎么抽</strong>：<span class="arithmatex">\(\ln\sigma\sim\mathcal N(P_{\text{mean}} = -1.2,\ P_{\text{std}}^2 = 1.2^2)\)</span>（L204）：95% 的 σ 落在 0.027 到 3.32 之间，集中在"不太大也不太小"、最能学到东西的区间。</p>
+<p><img alt="预处理系数随 σ 的变化" src="../figures/11-edm-precond.png" />
+<em>图 11-2 · 横轴 log σ。c_skip（蓝）从 1 降到 0，c_out（橙）从 0 升到 0.5；两条线在 σ ≈ 0.62 处相交（σ_data = 0.5 附近）</em></p>
+<p><strong>场景代码</strong>：EDM 官方代码里的预处理（NVlabs/edm <code>training/networks.py</code> 的 <code>EDMPrecond.forward</code>，按论文 Table 1 的写法；本地没有这份代码，按公式写出）：</p>
+<pre><code class="language-python">c_skip = sigma_data ** 2 / (sigma ** 2 + sigma_data ** 2)
+c_out = sigma * sigma_data / (sigma ** 2 + sigma_data ** 2).sqrt()
+c_in = 1 / (sigma_data ** 2 + sigma ** 2).sqrt()
+c_noise = sigma.log() / 4
+F_x = self.model(c_in * x, c_noise.flatten(), class_labels=class_labels)   # 网络只看&quot;标准化后&quot;的输入
+D_x = c_skip * x + c_out * F_x                                              # 去噪器的输出
+</code></pre>
+<p><strong>一句话</strong>：预处理用四个随 σ 变的系数，让网络的输入、目标都保持单位方差；σ 小时靠跳连、σ 大时靠网络。</p>
+<h3 id="_2">动画演示：调 ρ 和解法，看误差怎么变</h3>
+<p><img alt="EDM：ρ、Heun 与预处理" src="../animations/11-edm.gif" /></p>
+<p>可交互版：<a href="../animations/11-edm.html">animations/11-edm.html</a>（滑块调 N 和 ρ；勾选 Heun；下面一栏拖 σ 看预处理系数）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>上方数轴（对数刻度）上的点是 N 个 σ，ρ 越大越往左（小 σ）挤（第二步）；</li>
+<li>中间是一条从 σ = 80 走到 0 的轨迹：欧拉是折线，Heun 每步多一个"看终点"的小圆点（第三步）；</li>
+<li>右上角是终点误差，取自第三步的两张表；</li>
+<li>下面一栏拖 σ：三根柱子是 c_skip、c_out、c_in，σ = 0.5 时 c_skip = 0.5（第四步）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第二步 ρ）：N = 3、ρ = 1、σ_max = 80、σ_min = 0.002，写出三个 σ。再用 ρ = 7 写一遍中间那个 σ（提示：<span class="arithmatex">\(80^{1/7} \approx 1.870\)</span>，<span class="arithmatex">\(0.002^{1/7} \approx 0.412\)</span>）。</p>
+<p><strong>题 2</strong>（第三步 Heun）：N = 25 的 Heun 一共调多少次网络？如果预算只有 20 次调用，Heun 最多走几步？</p>
+<p><strong>题 3</strong>（第四步 预处理）：σ = 2、σ_data = 0.5。算 c_skip 和 c_out。这个 σ 下，去噪器的输出主要靠跳连还是靠网络？</p>
+<p>（等你作答。）</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>噪声大小当时间，x 等于 y 加 σn；<br />
+步子开 ρ 次根均匀切，ρ 取七，细处多走；<br />
+Heun 先估再看终点坡，每步两次，十八步三十五次；<br />
+预处理配增益，小 σ 靠跳连，大 σ 靠网络，输入目标都是一。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>D24（σ 写法、ρ 步长公式）、D25（预处理的目的与三个系数）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ EDM（Karras et al. 2022）</td>
+<td>Table 1 L106–L204</td>
+<td>一张表并排列出 VP、VE、DDIM、EDM 每一项设计选择</td>
+</tr>
+<tr>
+<td>★ EDM</td>
+<td>§3 L380–L482；Algorithm 1 L333–L345</td>
+<td>Heun、式 (5)、ρ 的取法；NFE 降了 7.3 / 300 / 3.2 倍</td>
+</tr>
+<tr>
+<td>★ EDM</td>
+<td>§5 L655–L730</td>
+<td>预处理的推导：要求输入、目标单位方差，解出 c_in、c_out、c_skip</td>
+</tr>
+<tr>
+<td>EDM</td>
+<td>§4 随机采样</td>
+<td>在确定性采样里加一点"搅动"（S_churn），什么时候有用</td>
+</tr>
+<tr>
+<td>EDM</td>
+<td>附录 B.3、D.1</td>
+<td>高斯数据下 D 的精确公式；步长误差分析</td>
+</tr>
+<tr>
+<td>第 17 章 Consistency Models</td>
+<td>c_skip / c_out</td>
+<td>一致性模型借用同样的预处理来满足边界条件</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>为什么 dx/dσ = (x − D)/σ</strong>：VE 概率流 ODE 是 <span class="arithmatex">\(dx = -\frac12\frac{d\sigma^2}{dt}\nabla\log p\,dt\)</span>；σ(t) = t 时 <span class="arithmatex">\(\frac{d\sigma^2}{dt} = 2\sigma\)</span>，再用 Tweedie（第 9 章）<span class="arithmatex">\(\nabla\log p = (D - x)/\sigma^2\)</span> 代入。</li>
+<li><strong>c_skip、c_out 怎么来</strong>：要求训练目标 <span class="arithmatex">\((y - c_{\text{skip}}x)/c_{\text{out}}\)</span> 方差为 1，同时让 c_out 尽量小（网络的误差被放大得最少），解出来就是上面的公式（L2003 起）。</li>
+<li><strong>Heun 是二阶</strong>：局部误差 <span class="arithmatex">\(O(h^3)\)</span>，总误差 <span class="arithmatex">\(O(h^2)\)</span>：步数翻倍误差降到约 1/4。上面表里 N 从 18 到 36，误差从 0.111 降到 0.024，比 1/4 还多降了一些（步子也一起变密了）。</li>
+<li><strong>高斯数据的精确解</strong>：数据 N(M, S²) 时 <span class="arithmatex">\(D(x;\sigma) = \frac{S^2x + \sigma^2M}{S^2+\sigma^2}\)</span>，ODE 的解保持 <span class="arithmatex">\((x - M)/\sqrt{S^2 + \sigma^2}\)</span> 不变。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(x = y + \sigma n\)</span>；<span class="arithmatex">\(dx/d\sigma = (x - D(x;\sigma))/\sigma\)</span></td>
+<td>EDM 写法与 ODE</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\sigma_i = \big(\sigma_{\max}^{1/\rho} + \frac{i}{N-1}(\sigma_{\min}^{1/\rho} - \sigma_{\max}^{1/\rho})\big)^\rho\)</span></td>
+<td>步长（式 5）</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(D = c_{\text{skip}}x + c_{\text{out}}F_\theta(c_{\text{in}}x;\ c_{\text{noise}})\)</span></td>
+<td>预处理</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(c_{\text{skip}} = \frac{\sigma_d^2}{\sigma^2+\sigma_d^2}\)</span>，<span class="arithmatex">\(c_{\text{out}} = \frac{\sigma\sigma_d}{\sqrt{\sigma^2+\sigma_d^2}}\)</span>，<span class="arithmatex">\(c_{\text{in}} = \frac{1}{\sqrt{\sigma^2+\sigma_d^2}}\)</span></td>
+<td>三个系数</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\ln\sigma\sim\mathcal N(-1.2, 1.2^2)\)</span></td>
+<td>训练时抽 σ</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch11_edm.py</code>，配套测试 <code>tests/test_ch11.py</code>。误差对比用一维高斯数据的精确去噪器：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch11_edm.py  
+uv run pytest tests/test_ch11.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第二步 步长</td>
+<td>式 (5)</td>
+<td><code>sigma_steps(18, rho)</code></td>
+<td>80.0, 57.6, …, 0.002, 0</td>
+</tr>
+<tr>
+<td>第三步 Heun vs 欧拉</td>
+<td>Algorithm 1</td>
+<td><code>sample(x, n, heun)</code></td>
+<td>Heun 18（NFE 35）：0.111</td>
+</tr>
+<tr>
+<td>第三步 ρ 的影响</td>
+<td>—</td>
+<td><code>sample(x, 18, True, rho)</code></td>
+<td>ρ = 1：7.59</td>
+</tr>
+<tr>
+<td>第四步 预处理</td>
+<td>Table 1</td>
+<td><code>precond(sigma)</code></td>
+<td>σ = 0.5：c_skip 0.5，c_out 0.3536</td>
+</tr>
+<tr>
+<td>第四步 目标单位方差</td>
+<td><span class="arithmatex">\((y - c_{\text{skip}}x)/c_{\text{out}}\)</span></td>
+<td><code>target_std(sigma)</code></td>
+<td>都约为 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">d0 = (x - d_star(x, s0)) / s0                    # 起点的斜率
+x_next = x + (s1 - s0) * d0                      # 欧拉预估
+if heun and s1 &gt; 0:
+    d1 = (x_next - d_star(x_next, s1)) / s1      # 终点的斜率
+    x_next = x + (s1 - s0) * 0.5 * (d0 + d1)     # 两个斜率取平均
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>最后一步不修正</strong>：走到 σ = 0 时 (x − D)/σ 要除以 0，所以最后一步只用欧拉；NFE = 2N − 1 就是这么来的。</li>
+<li><strong>起点要乘 σ_max</strong>：x_T 从 <span class="arithmatex">\(\mathcal N(0, \sigma_{\max}^2)\)</span> 抽，不是 N(0, 1)。代码里的 <code>x0 = linspace(-4, 4) * SIGMA_MAX</code> 是"−4 到 4 个标准差"的起点。</li>
+<li><strong>c_noise = ¼ ln σ</strong>：网络的噪声条件输入不是 σ 本身（0.002–80），而是它的对数除以 4（−1.55 到 1.10），数值范围变得温和，和第 4 章把 t 变成 sin / cos 是同一个用意。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>SIGMA_MAX</code> 从 80 改成 20，Heun 18 步的误差怎么变？</li>
+<li><code>target_std(sigma)</code> 里把预处理去掉（直接让网络输出 y），看 σ = 80 时目标的标准差是多少。</li>
+</ul><nav class="pager"><a href="10-sde.html">← 第 10 章 · SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="12-flow-matching.html">第 12 章 · Flow Matching：噪声和数据之间连一条直线，网络学速度 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>

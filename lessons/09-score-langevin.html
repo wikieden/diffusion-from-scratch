@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; · 从零读懂扩散模型</title>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}}
+:root[data-theme="light"]{--bg:#fbfbfa;--fg:#1f2328;--mute:#5d6470;--line:#e3e5e8;--card:#fff;--acc:#2f6fdf;--code:#f2f3f5;--quote:#f4f6fa}
+:root[data-theme="dark"]{--bg:#15181d;--fg:#e4e7ec;--mute:#9aa3b2;--line:#2c323b;--card:#1c2026;--acc:#7aa7ff;--code:#22272f;--quote:#1b2029}
+:root[data-theme="sepia"]{--bg:#f6efe1;--fg:#3b3127;--mute:#7a6a58;--line:#e2d6bf;--card:#fbf6ec;--acc:#a0522d;--code:#ece2cd;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#2e7d4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂扩散模型</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout"><nav class="side" aria-label="章节"><div class="h">从零读懂扩散模型</div><a href="index.html">讲义目录</a><a href="01-ink-in-water.html"><span class="n">1</span>墨水滴进水里，再倒放：扩散模型的核心想法</a><a href="02-vae.html"><span class="n">2</span>VAE：把图压成一团雾，再从雾里还原</a><a href="03-forward.html"><span class="n">3</span>前向加噪：一小步一小步，也能一步跳到第 t 步</a><a href="04-ddpm-training.html"><span class="n">4</span>DDPM 怎么训练：让网络猜&quot;加进去的是哪份噪声&quot;</a><a href="05-ddpm-sampling.html"><span class="n">5</span>DDPM 怎么采样：从雪花出发，倒着走 1000 步</a><a href="06-noise-schedule.html"><span class="n">6</span>噪声表：每一步加多少，决定了步子花在哪</a><a href="07-ddim.html"><span class="n">7</span>DDIM：同一个模型，换个走法，20 步就够</a><a href="08-dpm-solver.html"><span class="n">8</span>DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="09-score-langevin.html" class="cur"><span class="n">9</span>score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot;</a><a href="10-sde.html"><span class="n">10</span>SDE 与概率流 ODE：把 1000 小步看成一段连续的时间</a><a href="11-edm.html"><span class="n">11</span>EDM：把设计选择一项项拆开，各自选最好的</a><a href="12-flow-matching.html"><span class="n">12</span>Flow Matching：噪声和数据之间连一条直线，网络学速度</a><a href="13-rectified-flow.html"><span class="n">13</span>Rectified Flow 与 reflow：把弯路拉直，一步走到</a><a href="14-guidance.html"><span class="n">14</span>引导：让生成&quot;更像你要的那一类&quot;</a><a href="15-unet-ldm.html"><span class="n">15</span>U-Net 与潜空间扩散：图片上的去噪网络长什么样，为什么先压小再扩散</a><a href="16-dit-sd3.html"><span class="n">16</span>DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调</a><a href="17-few-step.html"><span class="n">17</span>少步生成：蒸馏到一两步，一致性模型一步回到起点</a><a href="18-video-action.html"><span class="n">18</span>换画布：视频扩散与动作扩散</a><a href="appendix-diffusion-vs-policy.html">附录 · Diffusion Model 和 Diffusion Policy 有什么区别</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="9-score-langevin">第 9 章 · score 与 Langevin：猜噪声，其实是在指"往哪走密度更高"</h1><div class="run"><a class="btn" href="../animations/09-score-langevin.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/diffusion-from-scratch/blob/main/code/notebooks/ch09_score_langevin.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch09_score_langevin.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/diffusion-from-scratch
+cd diffusion-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch09_score_langevin.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：DDPM 说它的采样"像 Langevin 动力学"（第 5 章），式 12 又"像去噪 score matching"（第 4 章）。score 是什么？猜噪声和它有什么关系？只知道 score，怎么抽样？<br />
+讲解日期：2026-11-24 · 上一章：<a href="../lessons/08-dpm-solver.html">第 8 章 DPM-Solver</a> · 下一章：<a href="../lessons/10-sde.html">第 10 章 SDE 与概率流 ODE</a><br />
+对应原文：NCSN <code>materials/text/papers/ncsn-score-matching-1907.05600.txt</code> §2 Langevin 式 (4) L140–L150、§3.2 两峰混合 L217–L247、式 (5)(6) L300–L317、Algorithm 1 L336–L352、L404–L421；Luo 2022 <code>materials/text/papers/luo-understanding-diffusion-unified-2208.11970.txt</code> Tweedie 公式 L1031–L1050、三种等价目标 L1137–L1156<br />
+本章缩写：score = 分数函数，<span class="arithmatex">\(\nabla_x\log p(x)\)</span>（对数密度对 x 的梯度：一个指向"密度变高"方向的箭头）；∇（nabla，读"那布拉"）= 梯度；NCSN = Noise Conditional Score Network（噪声 / 条件 / 分数 / 网络，Song &amp; Ermon 2019）；<span class="arithmatex">\(s_\theta(x, \sigma)\)</span> = 网络估的 score；Tweedie 公式（Tweedie's formula，以统计学家 Maurice Tweedie 命名）= 由带噪观测和 score 求干净值的平均。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="score-2026-11-24">第一步：score 是一个箭头：指向密度更高的地方（2026-11-24）</h3>
+<p><strong>类比：雾里找人群。</strong> 你看不见整张地图（密度 p(x) 的具体数值），但每走到一个地方，能感觉到"哪边人更多"。score 就是这个感觉：在每个位置给一个箭头，指向密度上升最快的方向，离人群越远箭头越长。</p>
+<p><strong>公式</strong>：</p>
+<div class="arithmatex">\[\text{score}(x) = \nabla_x \log p(x)\]</div>
+<p>对高斯 <span class="arithmatex">\(\mathcal N(\mu, \sigma^2)\)</span>：<span class="arithmatex">\(\log p = -\frac{(x-\mu)^2}{2\sigma^2} + \text{常数}\)</span>，求导得</p>
+<div class="arithmatex">\[\nabla_x\log p(x) = -\frac{x-\mu}{\sigma^2}\]</div>
+<p><strong>例子</strong>（N(0, 1)）：</p>
+<table>
+<thead>
+<tr>
+<th>x</th>
+<th>−1</th>
+<th>0</th>
+<th>2</th>
+<th>3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>score</td>
+<td>+1</td>
+<td>0</td>
+<td>−2</td>
+<td>−3</td>
+</tr>
+</tbody>
+</table>
+<p>在 x = −1 箭头指向右（往 0 走），在 x = 3 指向左，而且更长；在山顶 x = 0 为 0。</p>
+<p><strong>为什么用 log 的梯度</strong>：密度本身要除以一个"归一化常数"（让总和为 1），这个常数往往算不出来；取 log 再求导，常数就消失了。所以 score 比密度好学。</p>
+<p><img alt="一维两峰分布和它的 score 箭头" src="../figures/09-score-langevin-field.png" />
+<em>图 9-1 · 上面是密度（20% 在 −4、80% 在 +4），下面是 score：每个峰附近箭头都指向峰顶，两峰中间箭头在某处掉头</em></p>
+<p><strong>一句话</strong>：score = ∇ log p(x)，每个位置一个箭头，指向密度变高的方向；它不需要知道归一化常数。</p>
+<h3 id="scorescore-2026-11-24">第二步：去噪 = 估 score：score ≈ −ε/σ（2026-11-24）</h3>
+<p><strong>类比：看到一个人被风吹歪了，就知道"往回扶的方向"。</strong> 带噪的点 <span class="arithmatex">\(\tilde x = x + \sigma\varepsilon\)</span>，噪声把它从干净的 x 推了 σε 那么远；往回推的方向就是 −ε。平均起来，这正是带噪分布的 score。</p>
+<p><strong>公式</strong>：</p>
+<div class="arithmatex">\[\nabla_{\tilde x}\log p_\sigma(\tilde x) = \mathbb E\Big[-\frac{\varepsilon}{\sigma}\ \Big|\ \tilde x\Big]\]</div>
+<p>所以第 4 章的 ε_θ 换个符号就是 score：<span class="arithmatex">\(s_\theta(x_t, t) = -\varepsilon_\theta(x_t, t)/\sqrt{1-\bar\alpha_t}\)</span>。Luo 2022 说这三件事等价（L1154–L1156）：猜原图、猜噪声、猜 score。</p>
+<p><strong>Tweedie 公式</strong>（Luo L1031–L1050）：知道 score，就能算出"最可能的干净点"的平均：</p>
+<div class="arithmatex">\[\mathbb E[x\mid\tilde x] = \tilde x + \sigma^2\,\nabla_{\tilde x}\log p_\sigma(\tilde x)\]</div>
+<p><strong>例子</strong>：数据是 N(0, 1)，σ = 0.5。某个干净点 x = 1.0 被加了 ε = 0.8 的噪声，<span class="arithmatex">\(\tilde x = 1.4\)</span>：</p>
+<table>
+<thead>
+<tr>
+<th>算什么</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>这一次的 −ε/σ</td>
+<td>−1.6</td>
+</tr>
+<tr>
+<td>带噪分布 N(0, 1.25) 在 1.4 的 score</td>
+<td>−1.12</td>
+</tr>
+<tr>
+<td>Tweedie：1.4 + 0.25 × (−1.12)</td>
+<td><strong>1.12</strong></td>
+</tr>
+</tbody>
+</table>
+<p>score（−1.12）不等于这一次的 −ε/σ（−1.6）：score 是"所有可能的干净点"平均下来的方向，不是这一次的。Tweedie 给出的 1.12 也是平均值，介于 1.4 和数据中心 0 之间。</p>
+<p><strong>一句话</strong>：去噪网络猜 ε，就是在估带噪分布的 score：score ≈ −ε/σ；Tweedie 公式说沿 score 走 σ² 那么远，就到"最可能的干净点"的平均位置。</p>
+<h3 id="langevin2026-11-24">第三步：Langevin：跟着箭头走，每步再加一点噪声（2026-11-24）</h3>
+<p><strong>类比：蒙眼爬山，同时被人随机推几下。</strong> 只跟着箭头走，最后都停在山顶（一个点）；每步再被随机推一下，大家就会在山顶附近按"人群该有的疏密"分布开。</p>
+<p><strong>公式</strong>（NCSN 式 4，L144）：</p>
+<div class="arithmatex">\[x \leftarrow x + \frac{\delta}{2}\nabla_x\log p(x) + \sqrt\delta\,z,\qquad z\sim\mathcal N(0, I)\]</div>
+<p>δ（delta）是步长。只要 score，不要密度本身（L150）。δ 足够小、步数足够多时，x 的分布趋向 p(x)。</p>
+<p><strong>例子</strong>（代码：单个高斯 N(4, 1)，δ = 0.1，走 500 步）：结果均值 3.989，标准差 1.021，和目标一致。</p>
+<p>DDPM 的 Algorithm 2（第 5 章）"减掉猜的噪声 + 加 σ_t z"就是这个形状：减掉猜的噪声 = 沿 score 走，σ_t z = 随机推一下（DDPM L216–L219）。</p>
+<p><strong>一句话</strong>：Langevin = 沿 score 走 δ/2 + 加 √δ 的噪声；只要 score 就能抽样。</p>
+<h3 id="score-2026-11-24_1">第四步：两峰之间的低谷：只用干净数据的 score 会分错比例（2026-11-24）</h3>
+<p><strong>类比：两座山之间隔着一片荒漠。</strong> 在左边山上的人只感觉到左边山顶的方向，根本不知道右边还有一座更大的山。Langevin 从哪座山附近出发，基本就留在哪座山。</p>
+<p><strong>NCSN 的分析</strong>（L228–L236）：两峰几乎不重叠时，左峰范围内的 score 只由左峰决定，<strong>和两峰各占多少比例 π 无关</strong>。所以 Langevin 抽出来的比例取决于出发点，而不是真实比例；理论上能纠正，但要非常小的步长和非常多的步数。</p>
+<p><strong>例子</strong>（代码：20% 在 −4、80% 在 +4，每峰标准差 1；从 [−8, 8] 均匀出发，用<strong>精确的</strong> score）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>右峰比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出发时</td>
+<td>0.491</td>
+</tr>
+<tr>
+<td>Langevin 1000 步后</td>
+<td><strong>0.513</strong></td>
+</tr>
+<tr>
+<td>正确答案</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table>
+<p>score 是精确的，步数也不少，比例还是错的：这不是网络学得不好，而是 Langevin 本身跨不过低谷。NCSN 图 3 在二维上看到同样的现象（L244–L247）。</p>
+<p><strong>一句话</strong>：峰与峰之间有低谷时，score 只"看得见"附近的峰；只用干净数据的 score 做 Langevin，会把各峰的比例弄错。</p>
+<h3 id="langevin2026-11-24_1">第五步：退火 Langevin：先用大噪声把比例分对，再一档档变清楚（2026-11-24）</h3>
+<p><strong>类比：先在高空俯瞰，再降落。</strong> 噪声很大时，两座山被"抹平"成一座大缓坡，score 能看到整个格局，把人按真实比例往两边分（一档档地分：σ 从 20 降到约 1 的几档里，右峰比例从 0.5 升到 0.78）；然后一档档减小噪声，每档跑几步 Langevin，人群慢慢收拢到各自的山峰。</p>
+<p><strong>NCSN Algorithm 1</strong>（L336–L352）：一串从大到小的噪声 σ₁ &gt; σ₂ &gt; … &gt; σ_L；第 i 档用带噪分布的 score <span class="arithmatex">\(s_\theta(x, \sigma_i)\)</span>，步长 <span class="arithmatex">\(\alpha_i = \epsilon\cdot\sigma_i^2/\sigma_L^2\)</span>，跑 T 步 Langevin，再进下一档。网络 <span class="arithmatex">\(s_\theta(x, \sigma)\)</span> 要同时学所有噪声档的 score（式 5、6，L300–L317）：这就是"噪声条件"的意思。</p>
+<p><strong>例子</strong>（代码：σ 从 20 到 0.1 的 10 档等比数列，每档 100 步，ε = 0.01）：</p>
+<table>
+<thead>
+<tr>
+<th>σ 档</th>
+<th>20.0, 11.1, 6.16, 3.42, 1.90, 1.05, 0.585, 0.325, 0.180, 0.100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>右峰比例</th>
+<th>右峰标准差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通 Langevin</td>
+<td>0.513</td>
+<td>—</td>
+</tr>
+<tr>
+<td>退火 Langevin</td>
+<td><strong>0.779</strong></td>
+<td><strong>1.030</strong></td>
+</tr>
+<tr>
+<td>正确答案</td>
+<td>0.8</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="退火的每一档：右峰比例从 0.5 一步步走到 0.78" src="../figures/09-score-langevin-annealed.png" />
+<em>图 9-2 · 横轴是第几档 σ；前 6 档（σ 从 20 降到约 1）比例一档档升到 0.78 附近，之后只是在各自峰内收拢</em></p>
+<p>这就是扩散模型"从大噪声一路降到小噪声"的另一种说法：DDPM 的 1000 步是 1000 档噪声，每档只走一步。第 10 章把这两种说法统一起来。</p>
+<p><strong>一句话</strong>：退火 Langevin 从大噪声出发，大噪声下 score 看得到全局、把比例分对，再逐档减小噪声收拢细节；DDPM 的 1000 步就是 1000 档。</p>
+<h3 id="langevin-vs-langevin">动画演示：同样的两峰，普通 Langevin vs 退火 Langevin</h3>
+<p><img alt="score 与 Langevin" src="../animations/09-score-langevin.gif" /></p>
+<p>可交互版：<a href="../animations/09-score-langevin.html">animations/09-score-langevin.html</a>（下拉选普通 / 退火；滑块调步长）。</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>灰色曲线是真实密度（20% 左峰、80% 右峰），短竖线是当前的点，下方的小箭头是 score（第一步）；</li>
+<li>普通 Langevin：点各自滚进最近的峰，左右大约各一半，右上角的比例停在 0.5 附近（第四步）；</li>
+<li>退火 Langevin：开头 σ 很大，密度被抹成一座缓坡，点被整体推向右边；σ 逐档变小，左右两堆再收拢（第五步）；</li>
+<li>右上角数字是右峰比例，退火结束时接近 0.8。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步 score）：N(2, 0.5²) 在 x = 3 处的 score 是多少？在 x = 1.5 处呢？哪个箭头更长、指向哪边？</p>
+<p><strong>题 2</strong>（第二步 score 与 ε）：DDPM 里 t = 100 时 <span class="arithmatex">\(\sqrt{1-\bar\alpha} = 0.3209\)</span>。网络在某个 x_t 猜 ε_θ = [0.6, −0.3]，对应的 score 估计是多少？</p>
+<p><strong>题 3</strong>（第四步、第五步 退火）：有人把退火 Langevin 的第一档 σ 从 20 改成 1（比两峰间距 8 小得多）。你预计右峰比例会接近 0.8 还是 0.5？为什么？</p>
+<p>（等你作答。）</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>score 是 log 密度的梯度，箭头指向人多处，常数求导就消失；<br />
+猜噪声就是估 score，score 约等于负 ε 除 σ，Tweedie 沿它走 σ 方回到平均；<br />
+Langevin 跟箭头走再随机推，只要 score 就能抽样；<br />
+峰间有谷看不见，比例会分错；先大噪声俯瞰全局，再一档档降落。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>D20（score 的定义、和 ε 的换算 s = −ε/σ）、D21（Langevin 一步、Tweedie 公式）。练习做完后，按答错、卡住的地方再补。</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ NCSN（Song &amp; Ermon 2019）</td>
+<td>§2 L130–L156</td>
+<td>score matching 和 Langevin 的基本形式（式 4）</td>
+</tr>
+<tr>
+<td>★ NCSN</td>
+<td>§3 L157–L250</td>
+<td>两个难点：流形假设让 score 在数据外没定义；低密度区让 Langevin 跨不过去（两峰实验 L217–L247）</td>
+</tr>
+<tr>
+<td>★ NCSN</td>
+<td>§4 式 (5)(6)、Algorithm 1 L255–L352</td>
+<td>噪声条件 score 网络、多档去噪 score matching、退火 Langevin</td>
+</tr>
+<tr>
+<td>NCSN</td>
+<td>L404–L421</td>
+<td>实验设置：玩具用 σ 从 10 到 0.1，图片用 σ 从 1 到 0.01，每档 T = 100 步，ε = 2 × 10⁻⁵</td>
+</tr>
+<tr>
+<td>★ Luo 2022</td>
+<td>L1031–L1156</td>
+<td>Tweedie 公式；从 Tweedie 推出"猜噪声 = 猜 score"；三种等价目标</td>
+</tr>
+<tr>
+<td>DDPM</td>
+<td>式 (12) L222–L226；L216–L219</td>
+<td>DDPM 作者自己指出和 NCSN 的联系</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>为什么 score = −E[ε]/σ</strong>：<span class="arithmatex">\(p_\sigma(\tilde x) = \int p(x)\,\mathcal N(\tilde x; x, \sigma^2)\,dx\)</span>，对 <span class="arithmatex">\(\tilde x\)</span> 求导，<span class="arithmatex">\(\nabla\log\mathcal N = -(\tilde x - x)/\sigma^2 = -\varepsilon/\sigma\)</span>，再按后验加权平均。这叫去噪 score matching（denoising score matching）：不需要知道 p(x)，只要数据和噪声就能训练 score。</li>
+<li><strong>Tweedie 公式</strong>：高斯观测 <span class="arithmatex">\(\tilde x = x + \sigma\varepsilon\)</span> 下，<span class="arithmatex">\(\mathbb E[x\mid\tilde x] = \tilde x + \sigma^2\nabla\log p_\sigma(\tilde x)\)</span>。它把"估 score"和"估干净值"连成一件事（第 5 章的 x̂₀ 就是 VP 版本的 Tweedie）。</li>
+<li><strong>Langevin 的平稳分布</strong>：随机微分方程 <span class="arithmatex">\(dx = \frac12\nabla\log p\,dt + dW\)</span> 的平稳分布正是 p。离散成步长 δ 的欧拉–丸山格式，就是式 4；δ 越小越准。</li>
+<li><strong>混合分布的 score 不看权重</strong>：<span class="arithmatex">\(\nabla\log(\pi p_1 + (1-\pi)p_2)\)</span> 在 p₁ 占主导的区域约等于 <span class="arithmatex">\(\nabla\log p_1\)</span>，π 只在两峰重叠处起作用；加大噪声让两峰重叠，π 的信息才进得到 score 里。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\nabla_x\log\mathcal N(x;\mu,\sigma^2) = -(x-\mu)/\sigma^2\)</span></td>
+<td>高斯的 score</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(s_\theta(x_t) = -\varepsilon_\theta(x_t)/\sqrt{1-\bar\alpha_t}\)</span></td>
+<td>猜噪声换成 score</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathbb E[x\mid\tilde x] = \tilde x + \sigma^2\nabla\log p_\sigma(\tilde x)\)</span></td>
+<td>Tweedie</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x \leftarrow x + \frac\delta2\nabla\log p(x) + \sqrt\delta z\)</span></td>
+<td>Langevin 一步</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\alpha_i = \epsilon\,\sigma_i^2/\sigma_L^2\)</span></td>
+<td>退火时每档的步长</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch09_score_langevin.py</code>，配套测试 <code>tests/test_ch09.py</code>。不训练网络，两峰混合的 score 用精确公式：</p>
+<p><code>bash  
+cd diffusion-models/solutions/chapter-code  
+uv run python ch09_score_langevin.py  
+uv run pytest tests/test_ch09.py</code></p>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>PyTorch 写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步 高斯 score</td>
+<td><span class="arithmatex">\(-(x-\mu)/\sigma^2\)</span></td>
+<td><code>gauss_score(x, 0, 1)</code></td>
+<td>[1, 0, −2, −3]</td>
+</tr>
+<tr>
+<td>第二步 Tweedie</td>
+<td><span class="arithmatex">\(\tilde x + \sigma^2 s\)</span></td>
+<td><code>tweedie(x_noisy, 0.5, s)</code></td>
+<td>1.12</td>
+</tr>
+<tr>
+<td>第三步 Langevin</td>
+<td>式 (4)</td>
+<td><code>langevin(x, score_fn, 0.1, 500, g)</code></td>
+<td>均值 3.989，标准差 1.021</td>
+</tr>
+<tr>
+<td>第四步 两峰</td>
+<td>精确 score</td>
+<td><code>mixture_score(x)</code> + <code>langevin</code></td>
+<td>右峰比例 0.513</td>
+</tr>
+<tr>
+<td>第五步 退火</td>
+<td>Algorithm 1</td>
+<td><code>annealed_langevin(x, sigmas, 100, 0.01, g)</code></td>
+<td>0.779，标准差 1.030</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">var = STD**2 + sigma**2                                              # 每个峰加噪后方差变大
+logs = torch.stack([math.log(w) - 0.5 * (x - m) ** 2 / var for w, m in zip(WEIGHTS, MEANS)])
+resp = torch.softmax(logs, 0)                                        # 每个点属于哪个峰
+score = sum(r * gauss_score(x, m, var) for r, m in zip(resp, MEANS)) # 混合的 score = 按归属加权
+x = x + step / 2 * score + math.sqrt(step) * torch.randn(...)        # Langevin 一步
+</code></pre>
+<p><strong>代码里才看得到的三件事</strong>：</p>
+<ol>
+<li><strong>混合分布的 score 用 softmax 算归属</strong>：直接算 <span class="arithmatex">\(\log(\sum w_k p_k)\)</span> 再求导会数值溢出；先算每个峰的 log 权重，用 softmax 得到"这个点属于哪个峰"，再把各峰的 score 加权。σ 大时归属接近按权重分（0.2 / 0.8），σ 小时非此即彼。</li>
+<li><strong>步长跟着 σ² 缩</strong>：<code>a = eps * s**2 / sigmas[-1]**2</code>。σ = 20 那档步长是 400，σ = 0.1 那档是 0.01：大噪声时分布很宽，步子也要大。</li>
+<li><strong>ε 要调</strong>：NCSN 图片上用 ε = 2 × 10⁻⁵（L421），这个一维玩具上用同样的值，最后几档的步子太小，100 步走不完；改成 0.01 才收拢到标准差 1。超参数是跟着数据尺度走的。</li>
+</ol>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>WEIGHTS</code> 改成 (0.5, 0.5)，看普通 Langevin 这次是不是"碰巧"对了。</li>
+<li><code>annealed_langevin(..., steps_per_level=10, ...)</code>：每档只走 10 步，比例和标准差各差多少？</li>
+</ul><nav class="pager"><a href="08-dpm-solver.html">← 第 8 章 · DPM-Solver：把采样当成解方程，10 次网络调用就够</a><a href="10-sde.html">第 10 章 · SDE 与概率流 ODE：把 1000 小步看成一段连续的时间 →</a></nav>
+</main></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/diffusion-from-scratch">github.com/wikieden/diffusion-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a></footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script>
+</body></html>
