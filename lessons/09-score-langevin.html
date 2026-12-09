@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; · 从零读懂扩散模型</title>
+<meta name="description" content="DDPM 说它的采样&quot;像 Langevin 动力学&quot;（第 5 章），式 12 又&quot;像去噪 score matching&quot;（第 4 章）。score 是什么？猜噪声和它有什么关系？只知道 score，怎么抽样？">
+<link rel="canonical" href="https://wikieden.github.io/diffusion-from-scratch/lessons/09-score-langevin.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; · 从零读懂扩散模型">
+<meta property="og:description" content="DDPM 说它的采样&quot;像 Langevin 动力学&quot;（第 5 章），式 12 又&quot;像去噪 score matching&quot;（第 4 章）。score 是什么？猜噪声和它有什么关系？只知道 score，怎么抽样？">
+<meta property="og:url" content="https://wikieden.github.io/diffusion-from-scratch/lessons/09-score-langevin.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; · 从零读懂扩散模型">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta name="twitter:title" content="第 9 章 · score 与 Langevin：猜噪声，其实是在指&quot;往哪走密度更高&quot; · 从零读懂扩散模型">
+<meta name="twitter:description" content="DDPM 说它的采样&quot;像 Langevin 动力学&quot;（第 5 章），式 12 又&quot;像去噪 score matching&quot;（第 4 章）。score 是什么？猜噪声和它有什么关系？只知道 score，怎么抽样？">
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
 <style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 :root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}

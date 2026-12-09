@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 · 从零读懂扩散模型</title>
+<meta name="description" content="U-Net（第 15 章）之后，DiT 把去噪网络换成了 Transformer，SD3、Sora 类模型、GR00T 2 都走这条路。图片怎么变成 token？t 和类别怎么接进 Transformer？SD3 又在训练时&quot;抽哪些 t&quot;上做了什么文章？">
+<link rel="canonical" href="https://wikieden.github.io/diffusion-from-scratch/lessons/16-dit-sd3.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 · 从零读懂扩散模型">
+<meta property="og:description" content="U-Net（第 15 章）之后，DiT 把去噪网络换成了 Transformer，SD3、Sora 类模型、GR00T 2 都走这条路。图片怎么变成 token？t 和类别怎么接进 Transformer？SD3 又在训练时&quot;抽哪些 t&quot;上做了什么文章？">
+<meta property="og:url" content="https://wikieden.github.io/diffusion-from-scratch/lessons/16-dit-sd3.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 · 从零读懂扩散模型">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta name="twitter:title" content="第 16 章 · DiT 与 SD3：用 Transformer 去噪；t 怎么抽、分辨率大了怎么调 · 从零读懂扩散模型">
+<meta name="twitter:description" content="U-Net（第 15 章）之后，DiT 把去噪网络换成了 Transformer，SD3、Sora 类模型、GR00T 2 都走这条路。图片怎么变成 token？t 和类别怎么接进 Transformer？SD3 又在训练时&quot;抽哪些 t&quot;上做了什么文章？">
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
 <style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 :root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}

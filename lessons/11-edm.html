@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>第 11 章 · EDM：把设计选择一项项拆开，各自选最好的 · 从零读懂扩散模型</title>
+<meta name="description" content="DDPM、NCSN、DDIM 各有一套噪声表、网络输入输出、采样步子。Karras 等人把它们放进同一个框架，一项项比较，拼出了 35 次网络调用就达到当时最好效果的配方。这套配方是什么？">
+<link rel="canonical" href="https://wikieden.github.io/diffusion-from-scratch/lessons/11-edm.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 11 章 · EDM：把设计选择一项项拆开，各自选最好的 · 从零读懂扩散模型">
+<meta property="og:description" content="DDPM、NCSN、DDIM 各有一套噪声表、网络输入输出、采样步子。Karras 等人把它们放进同一个框架，一项项比较，拼出了 35 次网络调用就达到当时最好效果的配方。这套配方是什么？">
+<meta property="og:url" content="https://wikieden.github.io/diffusion-from-scratch/lessons/11-edm.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 11 章 · EDM：把设计选择一项项拆开，各自选最好的 · 从零读懂扩散模型">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta name="twitter:title" content="第 11 章 · EDM：把设计选择一项项拆开，各自选最好的 · 从零读懂扩散模型">
+<meta name="twitter:description" content="DDPM、NCSN、DDIM 各有一套噪声表、网络输入输出、采样步子。Karras 等人把它们放进同一个框架，一项项比较，拼出了 35 次网络调用就达到当时最好效果的配方。这套配方是什么？">
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
 <style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 :root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}

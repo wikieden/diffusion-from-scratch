@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>第 7 章 · DDIM：同一个模型，换个走法，20 步就够 · 从零读懂扩散模型</title>
+<meta name="description" content="DDPM 采样要走 1000 步（第 5 章），太慢。能不能不重新训练，只改采样公式，就少走很多步？">
+<link rel="canonical" href="https://wikieden.github.io/diffusion-from-scratch/lessons/07-ddim.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 7 章 · DDIM：同一个模型，换个走法，20 步就够 · 从零读懂扩散模型">
+<meta property="og:description" content="DDPM 采样要走 1000 步（第 5 章），太慢。能不能不重新训练，只改采样公式，就少走很多步？">
+<meta property="og:url" content="https://wikieden.github.io/diffusion-from-scratch/lessons/07-ddim.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 7 章 · DDIM：同一个模型，换个走法，20 步就够 · 从零读懂扩散模型">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/diffusion-from-scratch/og.png">
+<meta name="twitter:title" content="第 7 章 · DDIM：同一个模型，换个走法，20 步就够 · 从零读懂扩散模型">
+<meta name="twitter:description" content="DDPM 采样要走 1000 步（第 5 章），太慢。能不能不重新训练，只改采样公式，就少走很多步？">
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
 <style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 :root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}
