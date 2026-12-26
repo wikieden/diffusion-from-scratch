@@ -392,10 +392,10 @@ image = pipe(prompt, num_inference_steps=50, eta=0.0).images[0]     # 50 步，�
 <h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
 <blockquote>
 <p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch07_ddim.py</code>，配套测试 <code>tests/test_ch07.py</code>。用第 4 章的同一个模型（重新训练一次，约 10 秒），不需要 GPU：</p>
-<p><code>bash  
-cd diffusion-models/solutions/chapter-code  
-uv run python ch07_ddim.py  
-uv run pytest tests/test_ch07.py</code></p>
+<pre><code class="language-bash">cd diffusion-models/solutions/chapter-code
+uv run python ch07_ddim.py
+uv run pytest tests/test_ch07.py
+</code></pre>
 </blockquote>
 <p><strong>讲义 ↔ 代码</strong>：</p>
 <table>

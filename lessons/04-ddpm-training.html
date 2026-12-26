@@ -429,10 +429,10 @@ loss = F.mse_loss(pred, target, reduction=&quot;none&quot;)                     
 <h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
 <blockquote>
 <p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch04_ddpm_training.py</code>，配套测试 <code>tests/test_ch04.py</code>。训练一个 2D 小网络，CPU 上约 10 秒：</p>
-<p><code>bash  
-cd diffusion-models/solutions/chapter-code  
-uv run python ch04_ddpm_training.py  
-uv run pytest tests/test_ch04.py</code></p>
+<pre><code class="language-bash">cd diffusion-models/solutions/chapter-code
+uv run python ch04_ddpm_training.py
+uv run pytest tests/test_ch04.py
+</code></pre>
 </blockquote>
 <p><strong>讲义 ↔ 代码</strong>：</p>
 <table>

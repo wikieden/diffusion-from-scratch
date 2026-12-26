@@ -383,10 +383,10 @@ reflow 用自己走出的起终点再训，配对不交叉，路越拉越直；<
 <h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
 <blockquote>
 <p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch13_rectified_flow.py</code>，配套测试 <code>tests/test_ch13.py</code>。要训练两个模型（第 12 章的 1-rectified + reflow 一次），CPU 上约 30 秒：</p>
-<p><code>bash  
-cd diffusion-models/solutions/chapter-code  
-uv run python ch13_rectified_flow.py  
-uv run pytest tests/test_ch13.py</code></p>
+<pre><code class="language-bash">cd diffusion-models/solutions/chapter-code
+uv run python ch13_rectified_flow.py
+uv run pytest tests/test_ch13.py
+</code></pre>
 </blockquote>
 <p><strong>讲义 ↔ 代码</strong>：</p>
 <table>

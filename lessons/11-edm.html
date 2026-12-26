@@ -406,10 +406,10 @@ Heun 先估再看终点坡，每步两次，十八步三十五次；<br />
 <h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
 <blockquote>
 <p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch11_edm.py</code>，配套测试 <code>tests/test_ch11.py</code>。误差对比用一维高斯数据的精确去噪器：</p>
-<p><code>bash  
-cd diffusion-models/solutions/chapter-code  
-uv run python ch11_edm.py  
-uv run pytest tests/test_ch11.py</code></p>
+<pre><code class="language-bash">cd diffusion-models/solutions/chapter-code
+uv run python ch11_edm.py
+uv run pytest tests/test_ch11.py
+</code></pre>
 </blockquote>
 <p><strong>讲义 ↔ 代码</strong>：</p>
 <table>

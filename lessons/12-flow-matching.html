@@ -393,10 +393,10 @@ return F.mse_loss(u_t, v_t, reduction=&quot;none&quot;)    # ‖v_θ − 目标�
 <h3 id="pytorch">PyTorch 对照：把本章的数字用代码算一遍</h3>
 <blockquote>
 <p>代码在仓库本地 <code>diffusion-models/solutions/chapter-code/ch12_flow_matching.py</code>，配套测试 <code>tests/test_ch12.py</code>。用第 4 章同一个小 MLP，CPU 上训练约 10 秒：</p>
-<p><code>bash  
-cd diffusion-models/solutions/chapter-code  
-uv run python ch12_flow_matching.py  
-uv run pytest tests/test_ch12.py</code></p>
+<pre><code class="language-bash">cd diffusion-models/solutions/chapter-code
+uv run python ch12_flow_matching.py
+uv run pytest tests/test_ch12.py
+</code></pre>
 </blockquote>
 <p><strong>讲义 ↔ 代码</strong>：</p>
 <table>
